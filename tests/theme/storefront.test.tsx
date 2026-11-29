@@ -37,7 +37,7 @@ describe("src/styles/storefront.css", () => {
     const tokens = definedVars(read("src/styles/tokens.css"));
     const local = definedVars(sheet);
     // Las del estallido (posición, tamaño y giro de cada foto) las pone BurstHero en línea.
-    const inline = new Set([...read("src/modules/storefront/BurstHero.tsx").matchAll(/"(--[a-z-]+)":/g)].map((m) => m[1]));
+    const inline = new Set([...read("src/modules/storefront/BurstHero.tsx").matchAll(/"(--[a-z-]+)"[:,]/g)].map((m) => m[1]));
     const missing = [...usedVars(sheet)].filter((v) => !local.has(v) && !inline.has(v) && !tokens.has(v) && !(botanical.has(v) && midnight.has(v)));
     expect(missing, `variables sin definir: ${missing.join(", ")}`).toEqual([]);
   });
@@ -81,13 +81,15 @@ const render = (patch: Partial<PriceListState>) => {
   return renderToStaticMarkup(<PublicPricesPage />);
 };
 
+const siteCss = stripComments(read("src/styles/storefront.css"));
+
 describe("Sitio público: página", () => {
   it("muestra la marca con el brote, la portada animada y el acceso del personal", () => {
     const html = render({ products: groupProducts(rows) });
     expect(html).toContain('<span class="sitio__nombre">alverde</span>');
     expect(html).toMatch(/<svg class="brote"/);
     expect(html).toMatch(/<section class="portada portada--con-brote" aria-labelledby="sitio-titulo">/);
-    expect(html).toMatch(/<svg class="brote portada__brote" width="84"/);
+    expect(html).toMatch(/<svg class="brote portada__brote" width="96"/);
     expect(html).toMatch(/<h1 class="portada__titulo"[^>]*>Comer rico y sano, todos los días\.<\/h1>/);
     expect(html).toContain('<a href="/">Ingreso del personal</a>');
   });
@@ -158,7 +160,7 @@ describe("Sitio público: página", () => {
 
   it("la portada trae las seis fotos del estallido, decorativas y con su archivo en public/portada", () => {
     const html = render({});
-    const files = [...html.matchAll(/<img class="estallido__foto" src="\/portada\/([a-z-]+)\.webp" alt=""/g)].map((m) => m[1]!);
+    const files = [...html.matchAll(/<img class="(?:estallido__foto|caja__frente)" src="\/portada\/([a-z-]+)\.webp" alt=""/g)].map((m) => m[1]!);
     expect(files).toEqual(BURST_ITEMS.map((item) => item.file));
     expect(files).toHaveLength(6);
     for (const file of files) expect(existsSync(join(root, `public/portada/${file}.webp`)), file).toBe(true);
@@ -169,5 +171,36 @@ describe("Sitio público: página", () => {
     for (const product of FEATURED_PRODUCTS) {
       expect(existsSync(join(root, `public/productos/${product.slug}.webp`)), product.slug).toBe(true);
     }
+  });
+
+  it("los productos con forma de caja se arman como prisma: frente, dos costados y tapa", () => {
+    const html = render({});
+    const boxes = BURST_ITEMS.filter((item) => item.shape === "caja");
+    expect(boxes.map((item) => item.file)).toEqual(["tofu-tofu-mania", "leche-de-almendras-pampa-vida"]);
+    expect(html.match(/<span class="caja__cuerpo">/g)).toHaveLength(boxes.length);
+    for (const box of boxes) {
+      expect(html).toContain(`<span class="caja__lado caja__lado--izq" style="background-image:url(/portada/${box.file}-lado.webp)"></span>`);
+      expect(html).toContain(`<span class="caja__tapa"></span><img class="caja__frente" src="/portada/${box.file}.webp"`);
+      expect(existsSync(join(root, `public/portada/${box.file}-lado.webp`)), box.file).toBe(true);
+    }
+    expect(siteCss).toMatch(/\.caja__cuerpo \{[^}]*transform-style: preserve-3d;[^}]*rotateY\(calc\(var\(--guinada\)/);
+    expect(siteCss).toMatch(/\.caja__lado--der \{[^}]*rotateY\(90deg\)/);
+  });
+
+  it("cada producto tiene sombra de apoyo y se mueve con el puntero según su profundidad", () => {
+    const html = render({});
+    expect(html.match(/<span class="estallido__apoyo"><\/span>/g)).toHaveLength(BURST_ITEMS.length);
+    expect(new Set(BURST_ITEMS.map((item) => item.depth)).size).toBeGreaterThan(3);
+    expect(siteCss).toMatch(/\.estallido__mueve \{[^}]*translate: calc\(var\(--px, 0\) \* var\(--fondo\)/);
+  });
+
+  it("el brote dibuja nervaduras curvas; las secundarias sólo en tamaño grande", () => {
+    const html = render({});
+    const hero = html.slice(html.indexOf('class="brote portada__brote"'), html.indexOf("</svg>", html.indexOf('class="brote portada__brote"')));
+    const header = html.slice(html.indexOf('<svg class="brote"'), html.indexOf("</svg>", html.indexOf('<svg class="brote"')));
+    expect(hero.match(/class="brote__vena"/g)).toHaveLength(2);
+    expect(hero.match(/class="brote__vena brote__vena--central" d="M[\d. ]+C/g)).toHaveLength(2);
+    expect(header).not.toMatch(/class="brote__vena"/);
+    expect(header.match(/brote__vena--central/g)).toHaveLength(2);
   });
 });
