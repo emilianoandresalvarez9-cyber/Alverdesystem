@@ -4,6 +4,7 @@ import { Badge, EmptyState, Message } from "../../shared/ui";
 import { formatMoney } from "../pos/money";
 import { pricePerKiloFromGram } from "../catalog/scalePricing";
 import { grossMarginPercentage, latestLotCost, marginTone } from "./marginCalculations";
+import { fetchAllPages } from "../../shared/supabase/paging";
 
 type MarginRow = {
   id: string;
@@ -28,30 +29,32 @@ export function MarginDashboard() {
     
     // Obtener todas las presentaciones con su precio de venta
     // y cruzarlas con los lotes cerrados (o abiertos) para ver su costo.
-    const { data: presentations, error: presErr } = await sb
-      .from("product_presentations")
-      .select("id, name, sale_price, sold_by_weight, product_id, products(name)");
-
-    if (presErr) {
-      setError(presErr.message);
-      setLoading(false);
-      return;
-    }
-
-    const { data: lots, error: lotErr } = await sb
-      .from("stock_lots")
-      .select("presentation_id, purchase_cost, received_at, portioned_at")
-      .order("received_at", { ascending: false });
-
-    if (lotErr) {
-      setError(lotErr.message);
+    // C-01: listas completas aunque pasen las 1000 filas.
+    let presentations;
+    let lots;
+    try {
+      [presentations, lots] = await Promise.all([
+        fetchAllPages((from, to) => sb
+          .from("product_presentations")
+          .select("id, name, sale_price, sold_by_weight, product_id, products(name)")
+          .order("id")
+          .range(from, to)),
+        fetchAllPages((from, to) => sb
+          .from("stock_lots")
+          .select("presentation_id, purchase_cost, received_at, portioned_at")
+          .order("received_at", { ascending: false })
+          .order("id")
+          .range(from, to))
+      ]);
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "No se pudieron cargar los márgenes.");
       setLoading(false);
       return;
     }
 
     // Calcular el margen para cada presentación basado en su ÚLTIMO lote
-    const marginData = (presentations ?? []).flatMap(pres => {
-      const cost = latestLotCost(lots ?? [], pres.id);
+    const marginData = presentations.flatMap(pres => {
+      const cost = latestLotCost(lots, pres.id);
       if (cost === null) return [];
       const price = pres.sale_price;
       const profit = price - cost;

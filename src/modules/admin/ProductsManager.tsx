@@ -13,6 +13,7 @@ import {
 } from "./productForm";
 
 import type { Product, Presentation, Brand, Category } from "../../shared/types";
+import { fetchAllPages } from "../../shared/supabase/paging";
 
 type ProductRow = Product & { product_presentations: { active: boolean }[] };
 
@@ -43,7 +44,9 @@ export function ProductsManager() {
   const loadData = useCallback(async () => {
     setLoading(true);
     const [{ data: pData, error: pError }, { data: bData }, { data: cData }] = await Promise.all([
-      sb.from("products").select("*, product_presentations(active)").order("name"),
+      // C-01: lista completa aunque haya más de 1000 productos.
+      fetchAllPages((from, to) => sb.from("products").select("*, product_presentations(active)").order("name").order("id").range(from, to))
+        .then((data) => ({ data, error: null }), (error: Error) => ({ data: null, error })),
       sb.from("brands").select("*").order("name"),
       sb.from("categories").select("*").order("name")
     ]);

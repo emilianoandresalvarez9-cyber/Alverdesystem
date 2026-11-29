@@ -3,6 +3,7 @@ import { allOperations, enqueueOperation, markOperationFailed, markOperationSync
 import { isPermanentSyncError, synchronizePendingOperations } from "../../shared/offline/sync";
 import { pendingDeltas, withPending } from "./balance";
 import type { CreditMovementPayload, CreditMovementRow, CustomerAccount } from "./types";
+import { fetchAllPages } from "../../shared/supabase/paging";
 
 const CACHE_KEY = "customer-accounts";
 
@@ -30,11 +31,11 @@ export async function loadAccounts(): Promise<AccountsResult> {
   let base: Cached | undefined;
   let fromCache = false;
   try {
-    const { data, error } = await getSupabase().from("customer_accounts").select("*").order("name");
-    if (error) throw error;
+    const data = await fetchAllPages((from, to) =>
+      getSupabase().from("customer_accounts").select("*").order("name").order("id").range(from, to));
     base = {
       refreshedAt: new Date().toISOString(),
-      accounts: (data ?? []).map((row) => ({
+      accounts: data.map((row) => ({
         ...(row as CustomerAccount),
         balance: Number(row.balance),
         credit_limit: row.credit_limit === null ? null : Number(row.credit_limit)

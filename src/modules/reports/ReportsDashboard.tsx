@@ -7,6 +7,7 @@ import { toSalesReportLines, buildSalesReport, type SalesReportRow } from "./sal
 import { dailyBars, percentOf } from "./reportCharts";
 import { formatMoney } from "../pos/money";
 import { formatDay } from "../../shared/format/date";
+import { fetchAllPages } from "../../shared/supabase/paging";
 
 type Range = "7" | "30" | "90";
 const bar = (percent: number) => ({ "--v": `${percent}%` }) as CSSProperties;
@@ -34,7 +35,8 @@ export function ReportsDashboard() {
         startDate.setHours(0, 0, 0, 0);
         startDate.setDate(startDate.getDate() - (Number(range) - 1));
 
-        const { data, error: queryError } = await getSupabase()
+        // C-01: un mes de ventas pasa fácil las 1000 líneas; sin paginar los totales salían bajos.
+        const data = await fetchAllPages((from, to) => getSupabase()
           .from("sale_items")
           .select(`
             quantity,
@@ -47,10 +49,11 @@ export function ReportsDashboard() {
           .gte("sales.occurred_at", startDate.toISOString())
           .eq("sales.status", "closed")
           // RF-70: reportes de la sucursal elegida; sin filtro = todas.
-          .match(branchFilter ? { "sales.branch_id": branchFilter } : {});
+          .match(branchFilter ? { "sales.branch_id": branchFilter } : {})
+          .order("id")
+          .range(from, to));
 
-        if (queryError) throw queryError;
-        const nextReport = buildSalesReport(toSalesReportLines((data ?? []) as unknown as SalesReportRow[]));
+        const nextReport = buildSalesReport(toSalesReportLines(data as unknown as SalesReportRow[]));
         if (!cancelled) setReport(nextReport);
       } catch (cause) {
         if (!cancelled) setError(cause instanceof Error ? cause.message : "No se pudieron cargar los reportes.");

@@ -25,6 +25,7 @@ const memory = vi.hoisted(() => {
     in() { return this; }
     order() { return this; }
     limit() { return this; }
+    range() { return this; }
     is() { return this; }
     single() { this.one = true; return this; }
     maybeSingle() { this.one = true; return this; }
