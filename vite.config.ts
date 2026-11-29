@@ -115,7 +115,10 @@ export default defineConfig({
         ]
       },
       workbox: {
-        globPatterns: ['**/*.{js,css,html,ico,png,svg,woff2,ttf}']
+        globPatterns: ['**/*.{js,css,html,ico,png,svg,woff2,ttf}'],
+        // El enlace viejo del sitio público tiene que llegar al servidor, que lo redirige
+        // (public/_redirects); si no, el service worker lo contesta con la pantalla de ingreso.
+        navigateFallbackDenylist: [/^\/precios(\.html)?$/]
       }
     })
   ],
