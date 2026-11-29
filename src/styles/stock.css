@@ -18,6 +18,10 @@
 .lote__estados { gap: var(--esp-xs); }
 .lote--cerrado .celda__titulo, .lote--cerrado .lista__titulo { color: var(--color-tinta-suave); }
 .lista--plana { border: 0; border-radius: 0; }
+/* Los lotes de un producto van debajo de su renglón. Al lado, en una pantalla angosta dejaban
+   el nombre en una columna de una palabra por línea. */
+.lista--plana > li { flex-wrap: wrap; }
+.lista--plana > li > .lista--plana { flex: 0 0 100%; }
 .tabla-cargando { padding: var(--esp-l); }
 
 /* Fraccionamiento: cuenta antes de confirmar */
