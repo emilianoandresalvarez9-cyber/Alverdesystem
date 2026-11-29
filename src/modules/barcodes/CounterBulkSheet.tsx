@@ -4,6 +4,7 @@ import { BarcodeSvg } from "./BarcodeSvg";
 import { Button, Badge, EmptyState, Message } from "../../shared/ui";
 import type { BulkPresentationItem } from "./types";
 import { BULK_UNITS } from "./internalCodes";
+import { fetchAllPages } from "../../shared/supabase/paging";
 
 export function CounterBulkSheet() {
   const [items, setItems] = useState<BulkPresentationItem[]>([]);
@@ -14,18 +15,22 @@ export function CounterBulkSheet() {
     async function loadGraneleros() {
       const sb = getSupabase();
       // Productos a granel (gramos o mililitros) con sus presentaciones
-      const { data, error } = await sb
-        .from("products")
-        .select(`
-          id, name, base_unit, manufacturer_barcode,
-          category:categories(name),
-          presentations:product_presentations(id, name, internal_barcode, base_quantity, sale_price, active, sold_by_weight)
-        `)
-        .eq("active", true)
-        .in("base_unit", BULK_UNITS); // RF-22: granel
-
-      if (error || !data) {
-        setError(`No se pudo cargar la planilla: ${error?.message ?? "sin respuesta de la base"}`);
+      // Todas las páginas: la API corta en 1000 productos y la planilla quedaba incompleta.
+      let data;
+      try {
+        data = await fetchAllPages((from, to) => sb
+          .from("products")
+          .select(`
+            id, name, base_unit, manufacturer_barcode,
+            category:categories(name),
+            presentations:product_presentations(id, name, internal_barcode, base_quantity, sale_price, active, sold_by_weight)
+          `)
+          .eq("active", true)
+          .in("base_unit", BULK_UNITS) // RF-22: granel
+          .order("id")
+          .range(from, to));
+      } catch (err) {
+        setError(`No se pudo cargar la planilla: ${err instanceof Error ? err.message : "sin respuesta de la base"}`);
         setLoading(false);
         return;
       }

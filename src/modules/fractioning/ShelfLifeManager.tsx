@@ -73,12 +73,15 @@ export function ShelfLifeManager() {
     setSelectedIds(next);
   };
 
+  // Sólo toca los visibles: antes comparaba cantidades y, con otra búsqueda, borraba lo elegido antes.
   const toggleAll = () => {
-    if (selectedIds.size === filteredProducts.length && filteredProducts.length > 0) {
-      setSelectedIds(new Set());
-    } else {
-      setSelectedIds(new Set(filteredProducts.map(p => p.id)));
+    const next = new Set(selectedIds);
+    const allVisible = filteredProducts.length > 0 && filteredProducts.every((p) => next.has(p.id));
+    for (const p of filteredProducts) {
+      if (allVisible) next.delete(p.id);
+      else next.add(p.id);
     }
+    setSelectedIds(next);
   };
 
   const applyBulkUpdate = async (clear: boolean = false) => {

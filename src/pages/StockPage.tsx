@@ -10,7 +10,7 @@ export function StockPage() {
   return (
     <AppShell active="stock" title="Stock y reposición">
       <QuickRestock onSuccess={() => setStockRevision((revision) => revision + 1)} />
-      <StockDashboard key={stockRevision} enableFractioning />
+      <StockDashboard refreshKey={stockRevision} onTransferred={() => setStockRevision((revision) => revision + 1)} enableFractioning />
       <TransfersHistory refreshKey={stockRevision} />
     </AppShell>
   );

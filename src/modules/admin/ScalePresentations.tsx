@@ -4,6 +4,7 @@ import { Badge, Button, EmptyState, Message, Modal, TextField } from "../../shar
 import { formatMoney } from "../pos/money";
 import { pricePerKiloFromGram, validatePricePerKilo } from "../catalog/scalePricing";
 import { parseAmount } from "../../shared/format/amount";
+import { fetchAllPages } from "../../shared/supabase/paging";
 
 type Row = {
   id: string;
@@ -24,16 +25,23 @@ export function ScalePresentations() {
   const [filter, setFilter] = useState("");
 
   const load = useCallback(async () => {
-    const { data, error: err } = await getSupabase()
-      .from("product_presentations")
-      .select("id, name, base_quantity, sale_price, sold_by_weight, product:products!inner(name, base_unit, active)")
-      .eq("active", true)
-      .in("products.base_unit", ["gram", "millilitre"])
-      // E-15: sin productos archivados.
-      .eq("products.active", true)
-      .order("name");
-    if (err) return setError(err.message);
-    setRows((data ?? []).map((raw) => {
+    let data;
+    try {
+      // Todas las páginas (la API corta en 1000 filas).
+      data = await fetchAllPages((from, to) => getSupabase()
+        .from("product_presentations")
+        .select("id, name, base_quantity, sale_price, sold_by_weight, product:products!inner(name, base_unit, active)")
+        .eq("active", true)
+        .in("products.base_unit", ["gram", "millilitre"])
+        // E-15: sin productos archivados.
+        .eq("products.active", true)
+        .order("name")
+        .order("id")
+        .range(from, to));
+    } catch (err) {
+      return setError(err instanceof Error ? err.message : String(err));
+    }
+    setRows(data.map((raw) => {
       const product = Array.isArray(raw.product) ? raw.product[0] : raw.product;
       return {
         id: raw.id as string,
