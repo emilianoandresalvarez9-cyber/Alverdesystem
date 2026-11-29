@@ -17,3 +17,7 @@
 .ticket-linea__acciones { width: 100%; }
 /* En celular la barra de cobro va de borde a borde, pegada abajo, sobre la navegación. */
 .caja > .barra-cobro { margin: 0 calc(var(--esp-m) * -1) calc(var(--esp-m) * -1); }
+
+/* El fiado se trae a la vista al elegirlo, al buscar y al elegir cliente (PosPage, CustomerPicker):
+   este margen evita que quede debajo de la barra de cobro, que va pegada abajo. */
+.fiado, .fiado .resultados { scroll-margin-bottom: 112px; }
