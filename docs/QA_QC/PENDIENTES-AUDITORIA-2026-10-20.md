@@ -6,7 +6,55 @@ falle si el defecto vuelve, pgTAP con roles reales si tocás SQL y nunca editar 
 Las referencias `archivo:línea` son de `main` al 20/10/2026, después de mergear #121, #122 y #123.
 Si la línea cambió, buscá por el texto citado.
 
-## Estado al 27/11/2026 (leer primero)
+## Estado al 29/11/2026 (leer primero)
+
+Lo que cambió después del 27/11. «Mergeado» es en `main` con el CI verde.
+
+| Punto | PR | Estado |
+|---|---|---|
+| A-06 | #146 | Mergeado. |
+| B-01 | #147 | Mergeado; migración `20261128120000` aplicada en producción. |
+| B-02 | #133 | Mergeado; migraciones `20261022174856` y `20261022174912` aplicadas en producción. |
+| C-01 | #148 | Mergeado. |
+
+Siguen abiertos: B-03 a B-06, D-02 a D-05, E-03 a E-05, E-07 a E-14.
+
+**Prueba manual en producción (29/11/2026).** Por primera vez se recorrió el sistema en el sitio publicado,
+con una cuenta de administración y una de empleado, sobre datos de prueba (unos 100 productos, 14 clientes,
+dos sucursales). No hubo lector, balanza ni corte de conexión: eso sigue sin probar. Se probó y funcionó:
+venta por código y por nombre, granel por peso, bloqueo de granel sin stock, los cuatro medios de pago, fiado
+con tope, abono, ajuste de cuenta, anulación (devuelve stock y deuda), alta y edición de productos y
+presentaciones, costo y precio sugerido, multiplicadores, actualización masiva de precios, marcas, rubros y
+etiquetas con asignación, balanza, códigos internos y planilla, ingreso rápido, ajuste, fraccionamiento,
+traspaso entre sucursales, revisión de stock negativo, faltantes, sucursales y cajas, personal, reportes y
+trazabilidad. El empleado no ve Administración y la base le rechaza lo que no le corresponde.
+
+Errores que aparecieron en esa prueba y ya están corregidos:
+
+| Qué pasaba | PR |
+|---|---|
+| El efectivo inicial del turno traía un 0: tipear 10000 abría el turno con $100.000. | #153 |
+| Lo mismo en cualquier campo numérico con valor (en Ingreso rápido, 24 quedaba 241). | #157 |
+| La caja vendía de un lote vencido sin avisar. Ahora avisa y deja vender (decisión del dueño). | #154, #155 |
+| Trazabilidad mostraba la hora de la venta en UTC y el estado en inglés. Migración `20261129120000`, aplicada en producción. | #158 |
+| La tarjeta del catálogo de un producto a granel no mostraba precio. | #159 |
+| «Ver lotes» en pantalla angosta dejaba el nombre en una columna; un faltante de 1 se leía «1.000 unidades». | #160 |
+| «Venta guardada … en qr» y el aviso de asignación de etiquetas. | #161 |
+
+Pendientes nuevos que dejó la prueba:
+
+- **Sin probar:** cierre de turno, exportaciones a Excel, respaldo y recuperación (descargan archivos), venta
+  sin conexión, dos cajas a la vez (B-04), lector y balanza.
+- El cierre de turno muestra el efectivo esperado pero no pide contar el real.
+- En la caja, en pantalla angosta, la lista de clientes del fiado queda tapada en parte por la barra de Cobrar.
+- La venta descuenta de lotes en estado `closed` si tienen cantidad; conviene decidir si es lo esperado.
+- La nota del movimiento de fiado por anulación muestra el identificador completo de la venta.
+- El texto «faltaron N unidades» se corrige al mostrarlo; en la base sigue con tres decimales.
+- El sitio público (`/precios.html`) lee la misma base: mientras haya datos de prueba, los muestra.
+
+Otros cambios del 28 y 29/11: sitio público rediseñado y con fotos de catálogo (#145, #149 a #152, #156).
+
+## Estado al 27/11/2026
 
 Qué pasó desde que se escribió esta lista. «Mergeado» significa que está en `main` con el CI verde; ninguno
 tuvo prueba manual en navegador contra la base real, salvo donde se indica.
