@@ -14,7 +14,7 @@ import {
   type CloseResult, type RegisterOption
 } from "./shift";
 import type { ShiftSummary } from "./shiftSummary";
-import { PAYMENT_LABELS, type CartLine, type CurrentShift, type PaymentMethod, type PosEntry } from "./types";
+import { PAYMENT_LABELS, PAYMENT_PHRASES, type CartLine, type CurrentShift, type PaymentMethod, type PosEntry } from "./types";
 import { useScanner } from "./useScanner";
 import { useBranch } from "../../shared/branch/BranchContext";
 import { useCurrentProfile } from "../../shared/auth/AuthGate";
@@ -313,7 +313,7 @@ function Register({ shift: initialShift, onClosed }: { shift: CurrentShift; onCl
         tone: "ok",
         text: payload.paymentMethod === "credit" && customer
           ? `Fiado guardado: ${formatMoney(payload.totalAmount)} a la cuenta de ${customer.name}.`
-          : `Venta guardada: ${formatMoney(payload.totalAmount)} en ${PAYMENT_LABELS[payload.paymentMethod].toLowerCase()}.`
+          : `Venta guardada: ${formatMoney(payload.totalAmount)} ${PAYMENT_PHRASES[payload.paymentMethod]}.`
       });
       void synchronizePendingOperations()
         .catch(() => undefined)
