@@ -48,6 +48,9 @@ export const FIELD_LABELS: Record<string, string> = {
   branch_id: "Sucursal"
 };
 
+/** Estados de venta y de turno tal como los guarda la base; concuerdan con «Estado». */
+const STATUS_LABELS: Record<string, string> = { open: "Abierto", closed: "Cerrado", voided: "Anulado" };
+
 const MONEY_FIELDS = new Set(["sale_price", "credit_limit", "total_amount", "initial_balance", "final_balance"]);
 const DATE_FIELDS = new Set(["archived_at", "opened_at", "closed_at"]);
 const ROLE_LABELS: Record<string, string> = { administrator: "Administración", employee: "Empleado" };
@@ -72,6 +75,7 @@ export function formatValue(field: string, value: Json | null | undefined, names
   // El trigger guarda cada valor como texto: un sí/no llega como "true"/"false".
   if (value === "true" || value === "false") return value === "true" ? "Sí" : "No";
   if (field === "role" && typeof value === "string") return ROLE_LABELS[value] ?? value;
+  if (field === "status" && typeof value === "string") return STATUS_LABELS[value] ?? value;
   if (MONEY_FIELDS.has(field)) {
     const n = Number(value);
     if (Number.isFinite(n)) return formatMoney(n);
