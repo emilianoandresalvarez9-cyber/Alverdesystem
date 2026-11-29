@@ -289,7 +289,8 @@ function Register({ shift: initialShift, onClosed }: { shift: CurrentShift; onCl
         newId: () => crypto.randomUUID()
       });
       await enqueueOperation({ kind: "sale", payload });
-      dispatch({ type: "clear" });
+      // A-06: `lines` es el carrito que se cobró; lo escaneado durante la espera queda.
+      dispatch({ type: "sold", lines });
       setMethod("cash");
       setCustomer(null);
       setFeedback({

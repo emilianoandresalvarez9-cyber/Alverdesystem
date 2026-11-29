@@ -6,6 +6,7 @@ export type CartAction =
   | { type: "addWeighed"; entry: PosEntry; weight: number; lineId: string }
   | { type: "setQuantity"; lineId: string; quantity: number }
   | { type: "remove"; lineId: string }
+  | { type: "sold"; lines: readonly CartLine[] }
   | { type: "clear" };
 
 /**
@@ -38,6 +39,18 @@ export function cartReducer(lines: CartLine[], action: CartAction): CartLine[] {
     }
     case "remove":
       return lines.filter((line) => line.lineId !== action.lineId);
+    case "sold": {
+      // A-06: saca sólo lo que se cobró. Guardar la venta espera a la cola local; lo que se
+      // escaneó en esa espera no estaba en el ticket y tiene que seguir en el carrito.
+      const sold = new Map(action.lines.map((line) => [line.lineId, line]));
+      return lines.flatMap((line) => {
+        const charged = sold.get(line.lineId);
+        if (!charged) return [line];
+        if (line.weight !== undefined) return [];
+        const remaining = line.quantity - charged.quantity;
+        return remaining > 0 ? [{ ...line, quantity: remaining }] : [];
+      });
+    }
     case "clear":
       return [];
   }
