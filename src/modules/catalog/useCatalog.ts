@@ -3,6 +3,7 @@ import { getSupabase } from "../../shared/supabase/client";
 import { loadCatalogSnapshot, saveCatalogSnapshot } from "../../shared/offline/queue";
 import type { CatalogProduct, Brand, Category, Label, CatalogFilters } from "./types";
 import { parseBranchPrices } from "./branchPricing";
+import { fetchAllPages } from "../../shared/supabase/paging";
 
 export interface UseCatalogReturn {
   products: CatalogProduct[];
@@ -36,18 +37,19 @@ export function useCatalog(): UseCatalogReturn {
   const fetchFromSupabase = useCallback(async () => {
     const sb = getSupabase();
 
-    const [catalogRes, brandsRes, categoriesRes, labelsRes] = await Promise.all([
-      sb.from("employee_catalog").select("*").order("product_name"),
+    // C-01: una fila por presentación; con más de 1000 la lista llegaba cortada.
+    const [catalogRows, brandsRes, categoriesRes, labelsRes] = await Promise.all([
+      fetchAllPages((from, to) =>
+        sb.from("employee_catalog").select("*").order("product_name").order("presentation_id").range(from, to)),
       sb.from("brands").select("id, name, archived_at").is("archived_at", null).order("name"),
       sb.from("categories").select("id, name, parent_id, archived_at").is("archived_at", null).order("name"),
       sb.from("labels").select("id, name, archived_at").is("archived_at", null).order("name"),
     ]);
 
-    if (catalogRes.error) throw new Error(catalogRes.error.message);
 
     const productMap = new Map<string, CatalogProduct>();
 
-    for (const row of catalogRes.data || []) {
+    for (const row of catalogRows) {
       // La vista declara todas sus columnas opcionales; sin producto o presentación no hay fila útil.
       if (!row.product_id || !row.presentation_id) continue;
       if (!productMap.has(row.product_id)) {

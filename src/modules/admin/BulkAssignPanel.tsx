@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { getSupabase } from "../../shared/supabase/client";
 import { Badge, Button, Message, TextField } from "../../shared/ui";
 import { KIND_LABELS, selectableProducts, type AssignKind, type AssignableProduct } from "./bulkAssign";
+import { fetchAllPages } from "../../shared/supabase/paging";
 
 interface BulkAssignPanelProps {
   kind: AssignKind;
@@ -24,20 +25,21 @@ export function BulkAssignPanel({ kind, id, name, onDone }: BulkAssignPanelProps
   const [error, setError] = useState("");
 
   useEffect(() => {
-    void sb.from("products")
+    void fetchAllPages((from, to) => sb.from("products")
       .select("id, name, brand_id, category_id, product_labels(label_id)")
       .eq("active", true)
       .order("name")
-      .then(({ data, error: err }) => {
-        if (err) return setError(err.message);
-        setProducts((data ?? []).map((p) => ({
+      .order("id")
+      .range(from, to))
+      .then((data) => {
+        setProducts(data.map((p) => ({
           id: p.id,
           name: p.name,
           brand_id: p.brand_id,
           category_id: p.category_id,
           label_ids: (p.product_labels ?? []).map((l) => l.label_id)
         })));
-      });
+      }, (err: Error) => setError(err.message));
   }, [sb]);
 
   const visible = useMemo(() => (products ? selectableProducts(products, query) : []), [products, query]);

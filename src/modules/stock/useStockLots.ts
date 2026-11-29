@@ -6,6 +6,7 @@ import { loadStockLotsSnapshot, pendingOperations, saveStockLotsSnapshot, subscr
 import { getDaysUntilExpiry, evaluateExpiryStatus } from "./expiry";
 import { queueStockOperation, withPendingStockOperations } from "./offlineStock";
 import type { StockLot, StockLotFilters, LotExpiryStatus } from "./types";
+import { fetchAllPages } from "../../shared/supabase/paging";
 
 interface EmployeeStockLotRow {
   id: string;
@@ -77,7 +78,8 @@ export function useStockLots() {
 
     try {
       const supabase = getSupabase();
-      const { data, error: err } = await supabase
+      // C-01: con más de 1000 lotes (cuentan los cerrados) la lista llegaba cortada.
+      const data = await fetchAllPages((from, to) => supabase
         .from("employee_stock_lots")
         .select(`
           id, presentation_id, supplier_id, initial_quantity, current_quantity,
@@ -86,11 +88,11 @@ export function useStockLots() {
           open_shelf_life_days, presentation_name, base_quantity, sold_by_weight,
           supplier_name, created_at, branch_id, branch_name
         `)
-        .order("created_at", { ascending: false });
+        .order("created_at", { ascending: false })
+        .order("id")
+        .range(from, to));
 
-      if (err) throw err;
-
-      const normalized: StockLot[] = ((data ?? []) as unknown as EmployeeStockLotRow[]).map((row) => {
+      const normalized: StockLot[] = (data as unknown as EmployeeStockLotRow[]).map((row) => {
         const days = getDaysUntilExpiry(row.effective_expiry_date);
         const status = evaluateExpiryStatus(days);
 

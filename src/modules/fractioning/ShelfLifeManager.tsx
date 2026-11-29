@@ -2,6 +2,7 @@ import { useState, useEffect } from "react";
 import { Badge, Button, EmptyState, Message, TextField, useCompact } from "../../shared/ui";
 import { getSupabase } from "../../shared/supabase/client";
 import { validateShelfLifeDays } from "./fractioningLogic";
+import { fetchAllPages } from "../../shared/supabase/paging";
 
 interface ShelfLifeProduct {
   id: string;
@@ -28,7 +29,7 @@ export function ShelfLifeManager() {
     setError(null);
     try {
       const supabase = getSupabase();
-      const { data, error: err } = await supabase
+      const data = await fetchAllPages((from, to) => supabase
         .from("products")
         .select(`
           id, name, open_shelf_life_days,
@@ -36,11 +37,11 @@ export function ShelfLifeManager() {
           category:categories(name)
         `)
         .eq("active", true)
-        .order("name");
+        .order("name")
+        .order("id")
+        .range(from, to));
 
-      if (err) throw err;
-      
-      const mapped = (data || []).map((p) => ({
+      const mapped = data.map((p) => ({
         id: p.id,
         name: p.name,
         brand: p.brand?.name || null,
