@@ -10,6 +10,14 @@ export const PAYMENT_LABELS: Record<PaymentMethod, string> = {
   credit: "Fiado"
 };
 
+/** Cómo se dice el medio en una frase: «Venta guardada: $3.000 en efectivo». */
+export const PAYMENT_PHRASES: Record<PaymentMethod, string> = {
+  cash: "en efectivo",
+  transfer: "por transferencia",
+  qr: "con QR",
+  credit: "fiado"
+};
+
 /** Una presentación vendible, tal como la ve la caja (sin costos: RNF-04). */
 export interface PosEntry {
   presentationId: string;

@@ -67,7 +67,7 @@ export function BulkAssignPanel({ kind, id, name, onDone }: BulkAssignPanelProps
     const n = data ?? 0;
     onDone(remove
       ? `Se quitó ${KIND_LABELS[kind]} "${name}" de ${n} producto${n === 1 ? "" : "s"}.`
-      : `${KIND_LABELS[kind]} "${name}" asignada a ${n} producto${n === 1 ? "" : "s"} (los que ya la tenían no cuentan).`);
+      : `Se asignó ${KIND_LABELS[kind]} "${name}" a ${n} producto${n === 1 ? "" : "s"} (los que ya la tenían no cuentan).`);
   }
 
   return (
