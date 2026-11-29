@@ -18,7 +18,7 @@ import { PAYMENT_LABELS, PAYMENT_PHRASES, type CartLine, type CurrentShift, type
 import { useScanner } from "./useScanner";
 import { useBranch } from "../../shared/branch/BranchContext";
 import { useCurrentProfile } from "../../shared/auth/AuthGate";
-import { registerBranchWarning } from "./registerBranch";
+import { blockedShiftMessage, registerBranchWarning } from "./registerBranch";
 import { parseOpeningCash } from "./openingCash";
 import { loadAccounts } from "../customers/api";
 import { exceedsLimit, filterAccounts } from "../customers/balance";
@@ -42,7 +42,10 @@ export function PosPage() {
       );
       const selectedBranchMismatch = isAdmin && workingBranchId && shift.branchId && shift.branchId !== workingBranchId;
       if (unsafeEmployeeShift || selectedBranchMismatch) {
-        return setStage({ kind: "blocked", message: "Hay un turno local de otra cuenta o sucursal. No se habilitó la venta para evitar operar una caja ajena. Administración debe revisar y cerrar el turno anterior." });
+        return setStage({ kind: "blocked", message: blockedShiftMessage({
+          adminOwnShiftElsewhere: Boolean(selectedBranchMismatch) && (!shift.ownerUserId || shift.ownerUserId === profile.id),
+          registerName: shift.registerName
+        }) });
       }
       return setStage({ kind: "selling", shift });
     }
