@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { registerBranchWarning } from "./registerBranch";
+import { blockedShiftMessage, registerBranchWarning } from "./registerBranch";
 
 const norte = { id: "c9", name: "Caja Norte", branchName: "Norte", branchId: "norte" };
 
@@ -23,5 +23,17 @@ describe("RF-66: el empleado abre turno sólo en cajas de su sucursal", () => {
     expect(registerBranchWarning({ isAdmin: false, workingBranchId: null, workingBranchLabel: "Sin sucursal", register: norte })).toBeNull();
     const { branchId: _omit, ...withoutBranch } = norte;
     expect(registerBranchWarning({ isAdmin: false, workingBranchId: "centro", workingBranchLabel: "Centro", register: withoutBranch })).toBeNull();
+  });
+});
+
+describe("blockedShiftMessage", () => {
+  it("a administración le dice en qué caja quedó su turno y cómo volver", () => {
+    const text = blockedShiftMessage({ adminOwnShiftElsewhere: true, registerName: "Caja Centro 1" });
+    expect(text).toContain("Caja Centro 1");
+    expect(text).toContain("Elegí esa sucursal en el menú");
+  });
+
+  it("con un turno ajeno mantiene el aviso de caja ajena", () => {
+    expect(blockedShiftMessage({ adminOwnShiftElsewhere: false, registerName: "Caja 1" })).toContain("caja ajena");
   });
 });
