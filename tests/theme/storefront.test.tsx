@@ -160,7 +160,7 @@ describe("Sitio público: página", () => {
 
   it("la portada trae las seis fotos del estallido, decorativas y con su archivo en public/portada", () => {
     const html = render({});
-    const files = [...html.matchAll(/<img class="(?:estallido__foto|caja__frente)" src="\/portada\/([a-z-]+)\.webp" alt=""/g)].map((m) => m[1]!);
+    const files = [...html.matchAll(/<img class="estallido__foto" src="\/portada\/([a-z-]+)\.webp" alt=""/g)].map((m) => m[1]!);
     expect(files).toEqual(BURST_ITEMS.map((item) => item.file));
     expect(files).toHaveLength(6);
     for (const file of files) expect(existsSync(join(root, `public/portada/${file}.webp`)), file).toBe(true);
@@ -173,18 +173,11 @@ describe("Sitio público: página", () => {
     }
   });
 
-  it("los productos con forma de caja se arman como prisma: frente, dos costados y tapa", () => {
+  it("los productos son su foto real: no se arman caras que no existen", () => {
     const html = render({});
-    const boxes = BURST_ITEMS.filter((item) => item.shape === "caja");
-    expect(boxes.map((item) => item.file)).toEqual(["tofu-tofu-mania", "leche-de-almendras-pampa-vida"]);
-    expect(html.match(/<span class="caja__cuerpo">/g)).toHaveLength(boxes.length);
-    for (const box of boxes) {
-      expect(html).toContain(`<span class="caja__lado caja__lado--izq" style="background-image:url(/portada/${box.file}-lado.webp)"></span>`);
-      expect(html).toContain(`<span class="caja__tapa"></span><img class="caja__frente" src="/portada/${box.file}.webp"`);
-      expect(existsSync(join(root, `public/portada/${box.file}-lado.webp`)), box.file).toBe(true);
-    }
-    expect(siteCss).toMatch(/\.caja__cuerpo \{[^}]*transform-style: preserve-3d;[^}]*rotateY\(calc\(var\(--guinada\)/);
-    expect(siteCss).toMatch(/\.caja__lado--der \{[^}]*rotateY\(90deg\)/);
+    expect(html).not.toMatch(/caja__|-lado\.webp/);
+    expect(html.match(/<img class="estallido__foto"/g)).toHaveLength(BURST_ITEMS.length);
+    expect(siteCss).not.toMatch(/rotateY|preserve-3d/);
   });
 
   it("cada producto tiene sombra de apoyo y se mueve con el puntero según su profundidad", () => {
