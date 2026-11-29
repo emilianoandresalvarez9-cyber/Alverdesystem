@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { Badge, Icon } from "../../shared/ui";
 import type { CatalogProduct } from "./types";
 import { effectivePrice } from "./branchPricing";
+import { cardPrice } from "./cardPrice";
 import { pricePerKiloFromGram } from "./scalePricing";
 import { useBranch } from "../../shared/branch/BranchContext";
 import { formatMoney } from "../pos/money";
@@ -23,11 +24,7 @@ interface ProductCardProps {
 export function ProductCard({ product, onToggle, expanded = false, actions }: ProductCardProps) {
   const { workingBranchId } = useBranch();
   const active = product.presentations.filter((p) => p.active);
-  const lowestPrice = active
-    .filter((p) => !p.sold_by_weight)
-    .map((p) => effectivePrice(p, workingBranchId))
-    .filter((p) => p > 0)
-    .sort((a, b) => a - b)[0];
+  const price = cardPrice(product.presentations, workingBranchId);
   const meta = [product.brand?.name, product.category?.name].filter(Boolean).join(" · ");
 
   return (
@@ -37,8 +34,11 @@ export function ProductCard({ product, onToggle, expanded = false, actions }: Pr
           <span className="titulo-seccion">{product.name}</span>
           <Icon name="keyboard_arrow_down" />
         </span>
-        {lowestPrice != null && (
-          <span className="producto__desde">desde <span className="precio">{formatMoney(lowestPrice)}</span></span>
+        {price?.kind === "unit" && (
+          <span className="producto__desde">desde <span className="precio">{formatMoney(price.value)}</span></span>
+        )}
+        {price?.kind === "kilo" && (
+          <span className="producto__desde"><span className="precio">{formatMoney(price.value)}</span> <small>/kg</small></span>
         )}
         {meta && <span className="cuerpo-s suave">{meta}</span>}
         {product.labels.length > 0 && (
