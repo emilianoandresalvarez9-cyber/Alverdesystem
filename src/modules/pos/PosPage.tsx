@@ -681,6 +681,9 @@ function CloseShiftDialog({ shift, onCancel, onClosed }: { shift: CurrentShift; 
           Turno cerrado.{result.backupError ? ` El respaldo no se pudo descargar: ${result.backupError}` : " Se descargó el respaldo del cierre."}
         </Message>
       )}
+      {result?.closed && result.countedNotSaved && (
+        <Message tone="aviso">El turno ya estaba cerrado: el efectivo contado no quedó guardado. Avisale a administración.</Message>
+      )}
       {!shown ? <span className="esqueleto" aria-label="Calculando…" /> : (
         <div className="tabla-marco">
           <table className="tabla tabla--compacta">
@@ -697,7 +700,7 @@ function CloseShiftDialog({ shift, onCancel, onClosed }: { shift: CurrentShift; 
       {shown && (
         <p className="par">
           <span>Efectivo esperado en la caja <span className="meta">(incluye {formatMoney(shift.initialBalance)} inicial)</span></span>
-          <span className="cifra">{formatMoney(shift.initialBalance + shown.byMethod.cash.total)}</span>
+          <span className="cifra">{formatMoney(result?.closed ? result.expectedCash : shift.initialBalance + shown.byMethod.cash.total)}</span>
         </p>
       )}
       {shown && !result?.closed && (

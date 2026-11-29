@@ -1,7 +1,7 @@
 -- Tests de 20261129160000_vitrinas_del_sitio.sql: las vitrinas las arma administración y el
 -- sitio las lee sin sesión, sólo con lo publicable. Roles: administradora, empleada, anon.
 begin;
-select plan(14);
+select plan(16);
 
 insert into auth.users (id, email) values
   ('00000000-0000-0000-0000-00000000d0a1', 'admin-vitrina@test'),
@@ -33,6 +33,10 @@ select throws_ok($$insert into public.showcase_items (section, product_id) value
   '23505', null, 'Un producto va una sola vez en cada vitrina');
 select throws_ok($$update public.showcase_items set photo_path = '../otro/../../secreto' where product_id = '00000000-0000-0000-0000-00000000d0f2'$$,
   '23514', null, 'La ruta de la foto no puede salir de la carpeta');
+select throws_ok($$update public.showcase_items set photo_path = 'a/../../rest/v1/x' where product_id = '00000000-0000-0000-0000-00000000d0f2'$$,
+  '23514', null, 'Un tramo «..» en medio de la ruta tampoco pasa');
+select throws_ok($$update public.showcase_items set photo_path = 'a//b.webp' where product_id = '00000000-0000-0000-0000-00000000d0f2'$$,
+  '23514', null, 'Sin barras dobles en la ruta');
 select throws_ok($$update public.showcase_items set story = repeat('x', 241) where product_id = '00000000-0000-0000-0000-00000000d0f2'$$,
   '23514', null, 'El texto tiene como máximo 240 caracteres');
 select is((select count(*)::int from public.showcase_items where product_id::text like '00000000-0000-0000-0000-00000000d0f%'), 3,

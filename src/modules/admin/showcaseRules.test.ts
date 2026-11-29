@@ -45,6 +45,7 @@ describe("fotos", () => {
 
   it("guarda en la carpeta del producto con un nombre nuevo", () => {
     expect(photoPath("ABC-123", 1700000000000)).toBe("abc-123/1700000000000.webp");
+    expect(photoPath("abc", 1, "jpg")).toBe("abc/1.jpg");
   });
 
   it("achica al lado más largo sin deformar, y no agranda", () => {

@@ -110,12 +110,15 @@ export function localTimestamp(text: string): string {
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())} ${pad(date.getHours())}:${pad(date.getMinutes())}:${pad(date.getSeconds())}`;
 }
 
-/** Columnas de códigos: Excel las convierte en número y pierde los ceros o las muestra como 7,79E+12. */
-const CODE_COLUMN = /barcode|_code$/;
+/** Columnas de códigos y teléfonos: Excel las convierte en número y pierde los ceros o las muestra como 7,79E+12. */
+const CODE_COLUMN = /barcode|_code$|phone/;
+/** Texto que Excel tomaría como fórmula. */
+const FORMULA_START = /^[=+\-@\t\r]/;
 
 /**
  * CSV para Excel en español (RF-43, C-02): punto y coma, CRLF y BOM. Las fechas van en la hora
- * del equipo (la base las guarda en UTC) y los códigos como texto (="0779…"). Es para mirar o
+ * del equipo (la base las guarda en UTC), los números con coma decimal, los códigos y teléfonos
+ * como texto (="0779…") y nada que empiece con = + - @ se abre como fórmula. Es para mirar o
  * imprimir: para recuperar datos se usa el respaldo JSON, que no pasa por acá.
  */
 export function jsonToCSV(data: Record<string, unknown>[]): string {
@@ -126,8 +129,12 @@ export function jsonToCSV(data: Record<string, unknown>[]): string {
     if (value === null || value === undefined) return '""';
     if (typeof value === "object") return quote(JSON.stringify(value));
     const text = String(value);
-    if (header && CODE_COLUMN.test(header) && text !== "") return quote(`="${text}"`);
-    return quote(typeof value === "string" ? localTimestamp(text) : text);
+    if (header && CODE_COLUMN.test(header) && text !== "") return quote(`="${text.replace(/"/g, "")}"`);
+    // Números con coma decimal, como los lee Excel en español.
+    if (typeof value === "number") return quote(text.replace(".", ","));
+    if (typeof value !== "string") return quote(text);
+    // Un texto que empieza con = + - @ se abriría como fórmula: va con un apóstrofo adelante.
+    return quote(FORMULA_START.test(text) ? `'${text}` : localTimestamp(text));
   };
   const lines = [headers.map((header) => cell(header)).join(";"), ...data.map((row) => headers.map((header) => cell(row[header], header)).join(";"))];
   return "\uFEFF" + lines.join("\r\n");
