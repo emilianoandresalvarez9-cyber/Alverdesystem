@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { FEATURED_PRODUCTS, OPENING_HOURS, PHONE_DISPLAY, featuredPhotoSrc, phoneDigits, telHref, whatsappHref } from "./shopInfo";
+import { FEATURED_PRODUCTS, SHOWCASE_PRODUCTS, OPENING_HOURS, PHONE_DISPLAY, featuredPhotoSrc, phoneDigits, telHref, whatsappHref } from "./shopInfo";
 
 describe("datos del local en el sitio público", () => {
   it("el teléfono se convierte a dígitos con código de país para tel: y WhatsApp", () => {
@@ -21,8 +21,8 @@ describe("datos del local en el sitio público", () => {
     ]);
   });
 
-  it("cada destacado tiene nombre de foto único, y el instructivo de fotos los nombra a todos", () => {
-    const slugs = FEATURED_PRODUCTS.map((p) => p.slug);
+  it("cada producto de vitrina tiene nombre de foto único, y el instructivo de fotos los nombra a todos", () => {
+    const slugs = SHOWCASE_PRODUCTS.map((p) => p.slug);
     expect(new Set(slugs).size).toBe(slugs.length);
     expect(featuredPhotoSrc(FEATURED_PRODUCTS[0]!)).toBe("/productos/franui.webp");
     const readmePath = join(process.cwd(), "public/productos/LEEME.txt");

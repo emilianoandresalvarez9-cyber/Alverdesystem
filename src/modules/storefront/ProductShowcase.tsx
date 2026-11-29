@@ -1,6 +1,7 @@
 import { type CSSProperties, type KeyboardEvent, type PointerEvent, useEffect, useRef, useState } from "react";
 import { Icon } from "../../shared/ui";
-import { FEATURED_PRODUCTS, featuredPhotoSrc } from "./shopInfo";
+import { featuredPhotoSrc, type FeaturedProduct } from "./shopInfo";
+import type { LiveOffer } from "./priceList";
 
 /** Cuánto hay que arrastrar la foto para pasar de producto, en px. */
 const DRAG_TO_CHANGE = 64;
@@ -23,8 +24,18 @@ export function directionTo(current: number, target: number): 1 | -1 {
  * texto nuevo. Se cambia con las flechas, las miniaturas, el teclado o arrastrando la foto.
  * No avanza sola. El movimiento es CSS y se apaga con «reducir movimiento».
  */
-export function ProductShowcase() {
-  const total = FEATURED_PRODUCTS.length;
+export function ProductShowcase({ label, products, offerFor, onSeeInList, tone = "claro" }: {
+  /** Nombre de la vitrina para lectores de pantalla: «Productos destacados». */
+  label: string;
+  products: readonly FeaturedProduct[];
+  /** Precio y stock de hoy según la lista; null si el local no lo tiene cargado. */
+  offerFor: (product: FeaturedProduct) => LiveOffer | null;
+  /** Lleva a la lista de precios ya filtrada por ese producto. */
+  onSeeInList: (product: FeaturedProduct) => void;
+  /** «panel» usa el fondo de la marca, para distinguir una vitrina de la otra. */
+  tone?: "claro" | "panel";
+}) {
+  const total = products.length;
   const [index, setIndex] = useState(0);
   const [leaving, setLeaving] = useState<number | null>(null);
   const [direction, setDirection] = useState<1 | -1>(1);
@@ -74,9 +85,9 @@ export function ProductShowcase() {
     else if (moved >= DRAG_TO_CHANGE) previous();
   }
 
-  const current = FEATURED_PRODUCTS[index]!;
+  const current = products[index]!;
   return (
-    <div className="vitrina" role="group" aria-roledescription="carrusel" aria-label="Productos del local" onKeyDown={onKeyDown}>
+    <div className={tone === "panel" ? "vitrina vitrina--panel" : "vitrina"} role="group" aria-roledescription="carrusel" aria-label={label} onKeyDown={onKeyDown}>
       <div
         ref={stage}
         className="vitrina__escena"
@@ -86,7 +97,8 @@ export function ProductShowcase() {
         onPointerUp={onPointerEnd}
         onPointerCancel={onPointerEnd}
       >
-        {FEATURED_PRODUCTS.map((product, position) => {
+        {products.map((product, position) => {
+          const offer = offerFor(product);
           const state = position === index ? "activa" : position === leaving ? "saliente" : "oculta";
           return (
             <article key={product.slug} className={`vitrina__ficha vitrina__ficha--${state}`} aria-hidden={position !== index}>
@@ -98,7 +110,16 @@ export function ProductShowcase() {
                 <p className="vitrina__marca">{product.brand}</p>
                 <h3 className="vitrina__nombre">{product.name}</h3>
                 <p className="vitrina__bio">{product.story}</p>
-                <a className="vitrina__enlace" href="#precios" tabIndex={position === index ? undefined : -1}>Ver precio y stock de hoy</a>
+                {offer && (
+                  <p className="vitrina__oferta">
+                    <span className="precio vitrina__precio">{offer.price}</span>
+                    <span className="vitrina__presentacion">{offer.presentation}</span>
+                    {offer.note && <span className="vitrina__aviso">{offer.note}</span>}
+                  </p>
+                )}
+                <a className="vitrina__enlace" href="#precios" tabIndex={position === index ? undefined : -1} onClick={() => onSeeInList(product)}>
+                  {offer ? "Ver en la lista de precios" : "Buscar en la lista de precios"}
+                </a>
               </div>
             </article>
           );
@@ -110,7 +131,7 @@ export function ProductShowcase() {
           <Icon name="chevron_right" />
         </button>
         <ul className="vitrina__miniaturas">
-          {FEATURED_PRODUCTS.map((product, position) => (
+          {products.map((product, position) => (
             <li key={product.slug}>
               <button
                 type="button"

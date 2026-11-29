@@ -5,7 +5,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import type { PriceListState } from "../../src/modules/storefront/usePriceList";
 import { groupProducts } from "../../src/modules/storefront/priceList";
 import { BURST_ITEMS } from "../../src/modules/storefront/BurstHero";
-import { FEATURED_PRODUCTS } from "../../src/modules/storefront/shopInfo";
+import { FEATURED_PRODUCTS, NEW_PRODUCTS, SHOWCASE_PRODUCTS } from "../../src/modules/storefront/shopInfo";
 
 /**
  * Sitio público (precios.html): identidad propia (lima y brote) sin romper las reglas del sistema.
@@ -147,33 +147,51 @@ describe("Sitio público: página", () => {
     // Arriba de todo, antes de la portada: horario y teléfono a la vista.
     expect(html.indexOf('class="sitio__aviso"')).toBeLessThan(html.indexOf('class="portada'));
     expect(html).toMatch(/<div class="sitio__ancho sitio__aviso-fila"><p><span>Lunes a sábado, 9 a 21 h<\/span><span>Domingos y feriados, 9 a 14 h<\/span><\/p><a href="tel:\+5491168032383">/);
-    expect(html).toMatch(/<nav class="sitio__nav" aria-label="Secciones"><a href="#productos">Productos<\/a><a href="#precios">Lista de precios<\/a><a href="#contacto">Horarios y contacto<\/a><\/nav>/);
+    expect(html).toMatch(/<nav class="sitio__nav" aria-label="Secciones"><a href="#productos">Destacados<\/a><a href="#novedades">Novedades<\/a><a href="#precios">Lista de precios<\/a><a href="#contacto">Horarios y contacto<\/a><\/nav>/);
   });
 
-  it("la vitrina trae cada producto con su foto y su texto, sin precio inventado", () => {
+  it("hay dos vitrinas, Destacados y Novedades, cada producto con su foto y su texto", () => {
     const html = render({});
-    expect(html).toContain('<div class="vitrina" role="group" aria-roledescription="carrusel" aria-label="Productos del local">');
-    for (const product of FEATURED_PRODUCTS) {
+    expect(html).toContain('<div class="vitrina" role="group" aria-roledescription="carrusel" aria-label="Productos destacados">');
+    expect(html).toContain('<div class="vitrina vitrina--panel" role="group" aria-roledescription="carrusel" aria-label="Novedades">');
+    expect(html.indexOf('aria-label="Productos destacados"')).toBeLessThan(html.indexOf('aria-label="Novedades"'));
+    expect(html.indexOf('aria-label="Novedades"')).toBeLessThan(html.indexOf('id="precios"'));
+    for (const product of SHOWCASE_PRODUCTS) {
       expect(html).toContain(`src="/productos/${product.slug}.webp" alt="${product.name} ${product.brand}"`);
       expect(html).toContain(`<p class="vitrina__marca">${product.brand}</p><h3 class="vitrina__nombre">${product.name}</h3><p class="vitrina__bio">${product.story}</p>`);
     }
-    const showcase = html.slice(html.indexOf('<div class="vitrina"'), html.indexOf('id="precios"'));
-    expect(showcase).not.toMatch(/\$\s?\d/);
   });
 
-  it("la vitrina arranca en el primer producto y sólo ese queda a la vista de un lector de pantalla", () => {
+  it("sin el producto en la lista la vitrina no inventa precio y ofrece buscarlo", () => {
     const html = render({});
-    expect(html.match(/class="vitrina__ficha vitrina__ficha--activa" aria-hidden="false"/g)).toHaveLength(1);
-    expect(html.match(/class="vitrina__ficha vitrina__ficha--oculta" aria-hidden="true"/g)).toHaveLength(FEATURED_PRODUCTS.length - 1);
+    const showcases = html.slice(html.indexOf('<div class="vitrina"'), html.indexOf('id="precios"'));
+    expect(showcases).not.toMatch(/\$\s?\d/);
+    expect(showcases).not.toContain("vitrina__oferta");
+    expect(showcases.match(/Buscar en la lista de precios/g)).toHaveLength(SHOWCASE_PRODUCTS.length);
+  });
+
+  it("con el producto en la lista la vitrina muestra su precio y su stock de hoy", () => {
+    const tofu = { presentation_id: "t1", product_id: "pt", product_name: "Tofu firme", brand_name: "Tofu Manía", category_name: "Refrigerados", presentation_name: "Paquete 300 g", sold_by_weight: false, price: 5200, availability: "ultimas" };
+    const html = render({ products: groupProducts([tofu]) });
+    expect(html).toContain('<p class="vitrina__oferta"><span class="precio vitrina__precio">$5.200</span><span class="vitrina__presentacion">Paquete 300 g</span><span class="vitrina__aviso">Últimas unidades</span></p>');
+    expect(html.match(/vitrina__oferta/g)).toHaveLength(1);
+    expect(html).toContain("Ver en la lista de precios");
+  });
+
+  it("cada vitrina arranca en su primer producto y sólo ese queda a la vista de un lector de pantalla", () => {
+    const html = render({});
+    expect(html.match(/class="vitrina__ficha vitrina__ficha--activa" aria-hidden="false"/g)).toHaveLength(2);
+    expect(html.match(/class="vitrina__ficha vitrina__ficha--oculta" aria-hidden="true"/g)).toHaveLength(SHOWCASE_PRODUCTS.length - 2);
     expect(html).toContain(`Producto 1 de ${FEATURED_PRODUCTS.length}: ${FEATURED_PRODUCTS[0]!.name}`);
+    expect(html).toContain(`Producto 1 de ${NEW_PRODUCTS.length}: ${NEW_PRODUCTS[0]!.name}`);
   });
 
   it("se puede cambiar de producto con flechas y con una miniatura por producto", () => {
     const html = render({});
-    expect(html).toContain('aria-label="Producto anterior"');
-    expect(html).toContain('aria-label="Producto siguiente"');
-    expect(html.match(/class="vitrina__miniatura"/g)).toHaveLength(FEATURED_PRODUCTS.length);
-    expect(html.match(/class="vitrina__miniatura" aria-label="[^"]+" aria-current="true"/g)).toHaveLength(1);
+    expect(html.match(/aria-label="Producto anterior"/g)).toHaveLength(2);
+    expect(html.match(/aria-label="Producto siguiente"/g)).toHaveLength(2);
+    expect(html.match(/class="vitrina__miniatura"/g)).toHaveLength(SHOWCASE_PRODUCTS.length);
+    expect(html.match(/class="vitrina__miniatura" aria-label="[^"]+" aria-current="true"/g)).toHaveLength(2);
   });
 
   it("la portada trae las seis fotos del estallido, decorativas y con su archivo en public/portada", () => {
@@ -185,8 +203,8 @@ describe("Sitio público: página", () => {
     expect(html).toMatch(/<div class="portada__estallido" aria-hidden="true">/);
   });
 
-  it("las fotos de los destacados están cargadas", () => {
-    for (const product of FEATURED_PRODUCTS) {
+  it("las fotos de las vitrinas están cargadas", () => {
+    for (const product of SHOWCASE_PRODUCTS) {
       expect(existsSync(join(root, `public/productos/${product.slug}.webp`)), product.slug).toBe(true);
     }
   });

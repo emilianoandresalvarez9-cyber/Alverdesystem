@@ -8,6 +8,8 @@ import {
   changedPresentations,
   countText,
   filterProducts,
+  findProduct,
+  liveOffer,
   groupByCategory,
   groupProducts,
   parseAvailability,
@@ -149,3 +151,38 @@ describe("groupByCategory y availabilityNote: la lista como la de un local", () 
   });
 });
 
+describe("findProduct y liveOffer: lo que la vitrina toma de la lista", () => {
+  const product = (name: string, brand: string | null, presentations: Array<[string, number, "disponible" | "ultimas" | "sin_stock", boolean?]>) => ({
+    id: name, name, brand, category: null,
+    presentations: presentations.map(([pname, price, availability, soldByWeight], i) => ({ id: `${name}-${i}`, name: pname, price, availability, soldByWeight: soldByWeight ?? false }))
+  });
+  const list = [
+    product("Tofu ahumado", "Tofu Manía", [["Paquete 300 g", 5700, "disponible"]]),
+    product("Tofu firme", "Tofu Manía", [["Paquete 300 g", 5200, "ultimas"]]),
+    product("Barra Integra maní y chocolate", "Integra", [["Caja x12", 22000, "disponible"], ["Barra 45 g", 2100, "sin_stock"]]),
+    product("Almendras peladas", null, [["Granel", 20.4, "disponible", true]])
+  ];
+
+  it("encuentra por palabras del nombre y la marca, sin importar acentos ni mayúsculas", () => {
+    expect(findProduct(list, "tofu firme")?.name).toBe("Tofu firme");
+    expect(findProduct(list, "BARRA íntegra mani")?.name).toBe("Barra Integra maní y chocolate");
+    expect(findProduct(list, "tofu manía")?.name).toBe("Tofu ahumado");
+  });
+
+  it("no encuentra nada si falta una palabra o no se pide nada", () => {
+    expect(findProduct(list, "tofu de garbanzos")).toBeNull();
+    expect(findProduct(list, "  ")).toBeNull();
+  });
+
+  it("ofrece la presentación más barata que hay hoy, con su aviso", () => {
+    expect(liveOffer(list[1]!)).toEqual({ presentation: "Paquete 300 g", price: "$5.200", note: "Últimas unidades" });
+    expect(liveOffer(list[2]!)).toEqual({ presentation: "Caja x12", price: "$22.000", note: null });
+    expect(liveOffer(list[3]!)).toEqual({ presentation: "Granel", price: "$20.400/kg", note: null });
+  });
+
+  it("si no queda ninguna, muestra la más barata como sin stock; sin producto, nada", () => {
+    const agotado = product("Kombucha", null, [["Botella 1 L", 9000, "sin_stock"], ["Botella 330 ml", 3500, "sin_stock"]]);
+    expect(liveOffer(agotado)).toEqual({ presentation: "Botella 330 ml", price: "$3.500", note: "Sin stock" });
+    expect(liveOffer(null)).toBeNull();
+  });
+});

@@ -1,14 +1,16 @@
-import { useState } from "react";
+import { type FormEvent, useState } from "react";
 import { EmptyState, Icon, Message, SelectField, TextField } from "../shared/ui";
 import { ThemeToggle } from "../shared/theme/ThemeToggle";
 import { usePriceList } from "../modules/storefront/usePriceList";
 import { BurstHero } from "../modules/storefront/BurstHero";
 import { SproutMark } from "../modules/storefront/SproutMark";
 import { ProductShowcase } from "../modules/storefront/ProductShowcase";
-import { OPENING_HOURS, PHONE_DISPLAY, WHATSAPP_GREETING, telHref, whatsappHref } from "../modules/storefront/shopInfo";
+import { FEATURED_PRODUCTS, NEW_PRODUCTS, OPENING_HOURS, PHONE_DISPLAY, WHATSAPP_GREETING, telHref, whatsappHref, type FeaturedProduct } from "../modules/storefront/shopInfo";
 import {
   EMPTY_PRICE_FILTERS,
   availabilityNote,
+  findProduct,
+  liveOffer,
   categoriesOf,
   countText,
   filterProducts,
@@ -38,6 +40,15 @@ export function PublicPricesPage() {
   const located = branches.filter((b) => b.address);
   const live = updatedAt !== null && !failed;
   const whatsapp = whatsappHref(WHATSAPP_GREETING);
+  // Las vitrinas muestran el precio y el stock de hoy del producto, si el local lo tiene cargado.
+  const offerFor = (product: FeaturedProduct) => liveOffer(findProduct(products, product.find));
+  // El buscador de la cabecera escribe en el de la lista; al enviar, baja hasta ella.
+  const goToList = (event: FormEvent) => {
+    event.preventDefault();
+    document.getElementById("precios")?.scrollIntoView({ behavior: "smooth", block: "start" });
+  };
+  // «Ver en la lista»: deja la lista filtrada por ese producto, sin rubro ni filtro de stock.
+  const seeInList = (product: FeaturedProduct) => setFilters({ ...EMPTY_PRICE_FILTERS, search: findProduct(products, product.find)?.name ?? product.name });
 
   return (
     <div className="sitio">
@@ -51,15 +62,22 @@ export function PublicPricesPage() {
 
         <header className="sitio__cabecera">
           <div className="sitio__ancho sitio__barra">
-            <a className="sitio__marca" href="/precios.html" aria-label="Alverde, dietética natural">
-              <SproutMark size={44} />
-              <span className="sitio__nombre">alverde</span>
-            </a>
             <nav className="sitio__nav" aria-label="Secciones">
-              <a href="#productos">Productos</a>
+              <a href="#productos">Destacados</a>
+              <a href="#novedades">Novedades</a>
               <a href="#precios">Lista de precios</a>
               <a href="#contacto">Horarios y contacto</a>
             </nav>
+            <a className="sitio__marca" href="/precios.html" aria-label="Alverde, dietética natural">
+              <SproutMark size={36} />
+              <span className="sitio__nombre">alverde</span>
+            </a>
+            <form className="sitio__busqueda" role="search" onSubmit={goToList}>
+              <label className="visualmente-oculto" htmlFor="sitio-busqueda">Buscar un producto</label>
+              <input id="sitio-busqueda" type="search" placeholder="¿Qué estás buscando?" value={filters.search}
+                onChange={(event) => setFilters({ ...filters, search: event.target.value })} />
+              <button type="submit" aria-label="Buscar en la lista de precios"><Icon name="search" /></button>
+            </form>
           </div>
         </header>
 
@@ -78,10 +96,18 @@ export function PublicPricesPage() {
       <main className="sitio__contenido">
         <section className="sitio__ancho sitio__seccion" id="productos" aria-labelledby="destacados-titulo">
           <div className="sitio__encabezado">
-            <h2 className="sitio__subtitulo" id="destacados-titulo">Algunos de nuestros productos</h2>
-            <p className="sitio__nota">El precio y el stock de hoy están en la lista.</p>
+            <h2 className="sitio__subtitulo" id="destacados-titulo">Destacados</h2>
+            <p className="sitio__nota">Lo que más sale del local.</p>
           </div>
-          <ProductShowcase />
+          <ProductShowcase label="Productos destacados" products={FEATURED_PRODUCTS} offerFor={offerFor} onSeeInList={seeInList} />
+        </section>
+
+        <section className="sitio__ancho sitio__seccion" id="novedades" aria-labelledby="novedades-titulo">
+          <div className="sitio__encabezado">
+            <h2 className="sitio__subtitulo" id="novedades-titulo">Novedades</h2>
+            <p className="sitio__nota">Lo último que entró.</p>
+          </div>
+          <ProductShowcase label="Novedades" tone="panel" products={NEW_PRODUCTS} offerFor={offerFor} onSeeInList={seeInList} />
         </section>
 
         <section className="sitio__ancho sitio__seccion" id="precios" aria-labelledby="precios-titulo">

@@ -33,19 +33,28 @@ export type FeaturedProduct = {
   slug: string;
   name: string;
   brand: string;
-  /** Qué es y cómo se usa, en una o dos frases. Sin precio: el precio está en la lista. */
+  /** Qué es y cómo se usa, en una o dos frases. Sin precio: el precio sale de la lista. */
   story: string;
+  /** Palabras para encontrarlo en la lista de precios y mostrar su precio y stock de hoy. */
+  find: string;
 };
 
-/** Los productos de la vitrina del sitio. El precio y el stock están en la lista. */
+/** Vitrina «Destacados»: lo que más sale del local. */
 export const FEATURED_PRODUCTS: readonly FeaturedProduct[] = [
-  { slug: "franui", name: "Frambuesas con chocolate", brand: "Franuí", story: "Frambuesas enteras bañadas en chocolate. Se guardan en el freezer y se comen bien frías." },
-  { slug: "jugo-estancia-los-naranjos", name: "Jugo de naranja", brand: "Estancia Los Naranjos", story: "Jugo de naranja exprimido. Va en la heladera y se toma así, sin agregarle nada." },
-  { slug: "tofu-tofu-mania", name: "Tofu", brand: "Tofu Manía", story: "Tofu para la cocina de todos los días: salteado, al horno o cortado en una ensalada." },
-  { slug: "leche-de-almendras-pampa-vida", name: "Leche de almendras", brand: "Pampa Vida", story: "Bebida de almendras sin azúcar. Para el café, el licuado o la granola de la mañana." },
-  { slug: "barra-integra-mani-chocolate", name: "Barra de maní y chocolate", brand: "Íntegra", story: "Barra proteica de maní y chocolate. Entra en la mochila y resuelve la media tarde." },
-  { slug: "barra-integra-arandanos", name: "Barra de maní y arándanos", brand: "Íntegra", story: "Barra proteica de pasta de maní con arándanos, para después de entrenar o entre comidas." }
+  { slug: "franui", name: "Frambuesas con chocolate", brand: "Franuí", story: "Frambuesas enteras bañadas en chocolate. Se guardan en el freezer y se comen bien frías.", find: "franui" },
+  { slug: "jugo-estancia-los-naranjos", name: "Jugo de naranja", brand: "Estancia Los Naranjos", story: "Jugo de naranja exprimido. Va en la heladera y se toma así, sin agregarle nada.", find: "jugo naranja" },
+  { slug: "tofu-tofu-mania", name: "Tofu", brand: "Tofu Manía", story: "Tofu para la cocina de todos los días: salteado, al horno o cortado en una ensalada.", find: "tofu firme" }
 ];
+
+/** Vitrina «Novedades»: lo último que entró. */
+export const NEW_PRODUCTS: readonly FeaturedProduct[] = [
+  { slug: "leche-de-almendras-pampa-vida", name: "Leche de almendras", brand: "Pampa Vida", story: "Bebida de almendras sin azúcar. Para el café, el licuado o la granola de la mañana.", find: "leche almendras sin azucar" },
+  { slug: "barra-integra-mani-chocolate", name: "Barra de maní y chocolate", brand: "Íntegra", story: "Barra proteica de maní y chocolate. Entra en la mochila y resuelve la media tarde.", find: "barra integra mani chocolate" },
+  { slug: "barra-integra-arandanos", name: "Barra de maní y arándanos", brand: "Íntegra", story: "Barra proteica de pasta de maní con arándanos, para después de entrenar o entre comidas.", find: "barra integra arandanos" }
+];
+
+/** Todos los productos con foto en una vitrina. */
+export const SHOWCASE_PRODUCTS: readonly FeaturedProduct[] = [...FEATURED_PRODUCTS, ...NEW_PRODUCTS];
 
 export function featuredPhotoSrc(product: Pick<FeaturedProduct, "slug">): string {
   return `/productos/${product.slug}.webp`;

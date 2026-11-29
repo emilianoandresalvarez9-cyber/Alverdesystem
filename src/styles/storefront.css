@@ -38,6 +38,7 @@
   --sitio-vitrina: #f3f9d9;
   --sitio-linea-dibujo: #17352233;
   --sitio-linea-pie: #e1ff8233;
+  --sitio-linea-barra: #e1ff8259;
   --sitio-vena: #f4ffd0cc;
   --sitio-sombra-contacto: #17352259;
   --sitio-sombra-producto: #17352240;
@@ -65,6 +66,7 @@
   --sitio-panel: var(--sitio-bosque);
   --sitio-panel-tinta: var(--sitio-lima);
   --sitio-accion: var(--sitio-lima);
+  --sitio-linea-barra: #17352259;
   --sitio-accion-tinta: var(--sitio-bosque);
   --sitio-envoltorio: var(--sitio-lima);
   --sitio-pie: #0c1810;
@@ -87,12 +89,22 @@
 .sitio__aviso p { display: flex; flex-wrap: wrap; gap: 2px var(--esp-l); margin: 0; }
 .sitio__aviso a { color: inherit; font-weight: 700; text-decoration: none; }
 .sitio__aviso a:hover { text-decoration: underline; }
-.sitio__cabecera { padding-block: var(--esp-m); }
-.sitio__nav { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--esp-xs) var(--esp-l); }
-.sitio__nav a { color: inherit; font: 600 var(--texto-m)/1.3 var(--fuente); text-decoration: none; }
-.sitio__nav a:hover { text-decoration: underline; text-underline-offset: 6px; text-decoration-thickness: 2px; }
-.sitio__entrada + .sitio__contenido { padding-top: calc(var(--esp-xl) * 2); }
-.sitio__barra { display: flex; align-items: center; justify-content: space-between; gap: var(--esp-m); }
+.sitio__cabecera { padding-block: var(--esp-m) 0; }
+.sitio__nav { display: flex; flex-wrap: wrap; gap: var(--esp-xs) var(--esp-l); }
+.sitio__nav a { color: inherit; font: 500 var(--texto-s)/20px var(--fuente); text-decoration: none; opacity: 0.86; }
+.sitio__nav a:hover { opacity: 1; text-decoration: underline; text-underline-offset: 6px; text-decoration-thickness: 1.5px; }
+.sitio__entrada + .sitio__contenido { position: relative; z-index: 2; margin-top: -28px; padding-top: calc(var(--esp-xl) * 2); border-radius: 28px 28px 0 0; background: var(--color-fondo); }
+/* La cabecera es una barra redondeada que flota sobre la portada: secciones a la izquierda,
+   la marca al centro y el buscador a la derecha. */
+.sitio__barra { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: var(--esp-m); min-height: 64px; padding: var(--esp-s) var(--esp-l); border-radius: 14px; background: var(--sitio-accion); color: var(--sitio-accion-tinta); }
+.sitio__barra .sitio__marca { justify-self: center; }
+.sitio__busqueda { justify-self: end; display: flex; align-items: center; gap: var(--esp-xs); width: min(100%, 280px); border-bottom: 1px solid var(--sitio-linea-barra); }
+.sitio__busqueda input { flex: 1; min-width: 0; height: 40px; border: 0; background: transparent; color: inherit; font: 400 var(--texto-s)/20px var(--fuente); outline: none; }
+.sitio__busqueda input::placeholder { color: inherit; opacity: 0.7; }
+.sitio__busqueda input::-webkit-search-cancel-button { display: none; }
+.sitio__busqueda button { display: grid; place-items: center; width: 40px; height: 40px; border: 0; background: transparent; color: inherit; cursor: pointer; }
+.sitio__busqueda:focus-within { border-bottom-color: currentColor; }
+.sitio__busqueda button:focus-visible { outline: 2px solid currentColor; outline-offset: -4px; border-radius: 8px; }
 .sitio__marca { display: inline-flex; align-items: center; gap: var(--esp-s); color: inherit; text-decoration: none; }
 .sitio__nombre { font: 600 var(--texto-titulo)/1 var(--sitio-titulos); font-variation-settings: var(--sitio-suave); letter-spacing: -0.03em; }
 .sitio__contenido { flex: 1; display: flex; flex-direction: column; gap: calc(var(--esp-xl) * 2); padding-bottom: calc(var(--esp-xl) * 2); }
@@ -201,6 +213,9 @@
 .vitrina { display: flex; flex-direction: column; gap: var(--esp-m); }
 .vitrina__escena { --sentido: 1; --arrastre: 0px; position: relative; display: grid; min-height: clamp(360px, 40vw, 500px); border-radius: 16px; background: var(--sitio-vitrina); overflow: hidden; touch-action: pan-y; cursor: grab; user-select: none; }
 .vitrina__escena--arrastrando { cursor: grabbing; }
+.vitrina--panel .vitrina__escena { background: var(--sitio-panel); color: var(--sitio-panel-tinta); }
+.vitrina--panel .vitrina__plato { background: var(--sitio-vitrina); opacity: 0.35; }
+.vitrina--panel :is(.vitrina__marca, .vitrina__bio, .vitrina__presentacion, .vitrina__aviso) { color: inherit; }
 .vitrina__ficha { grid-area: 1 / 1; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: center; gap: var(--esp-xl); padding: var(--esp-xl) clamp(var(--esp-l), 6vw, 88px); }
 .vitrina__ficha--oculta { visibility: hidden; }
 .vitrina__ficha--saliente { pointer-events: none; }
@@ -213,6 +228,10 @@
 .vitrina__marca { margin: 0; font: 600 var(--texto-s)/20px var(--fuente); color: var(--sitio-hoja); }
 .vitrina__nombre { margin: 0; font: 560 clamp(32px, 4.4vw, 60px)/1 var(--sitio-titulos); font-variation-settings: var(--sitio-suave); letter-spacing: -0.03em; text-wrap: balance; }
 .vitrina__bio { margin: var(--esp-xs) 0 var(--esp-s); max-width: 38ch; font: 400 var(--texto-l)/1.5 var(--fuente); color: var(--color-tinta-suave); text-wrap: pretty; }
+.vitrina__oferta { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--esp-xs) var(--esp-m); margin: 0 0 var(--esp-s); }
+.vitrina__precio { font: 600 var(--texto-titulo)/1 var(--fuente-datos); }
+.vitrina__presentacion { font: 400 var(--texto-m)/1.3 var(--fuente); color: var(--color-tinta-suave); }
+.vitrina__aviso { font: 600 var(--texto-s)/20px var(--fuente); color: var(--sitio-aviso); }
 .vitrina__enlace { color: inherit; font: 600 var(--texto-m)/1.3 var(--fuente); text-underline-offset: 5px; text-decoration-thickness: 2px; }
 .vitrina__enlace:focus-visible, .vitrina__flecha:focus-visible, .vitrina__miniatura:focus-visible { outline: 2px solid var(--sitio-hoja); outline-offset: 3px; }
 
@@ -224,6 +243,7 @@
 .vitrina__ficha--activa .vitrina__texto > :nth-child(2) { animation-delay: 530ms; }
 .vitrina__ficha--activa .vitrina__texto > :nth-child(3) { animation-delay: 600ms; }
 .vitrina__ficha--activa .vitrina__texto > :nth-child(4) { animation-delay: 670ms; }
+.vitrina__ficha--activa .vitrina__texto > :nth-child(5) { animation-delay: 740ms; }
 .vitrina__ficha--saliente .vitrina__foto { animation: vitrina-foto-sale 460ms cubic-bezier(0.5, 0, 0.75, 0) forwards; }
 .vitrina__ficha--saliente .vitrina__plato { animation: vitrina-plato-sale 400ms ease-in forwards; }
 .vitrina__ficha--saliente .vitrina__texto { animation: vitrina-texto-sale 340ms cubic-bezier(0.5, 0, 0.75, 0) forwards; }
@@ -332,6 +352,9 @@
 
 @media (max-width: 820px) {
   .sitio__nav { display: none; }
+  .sitio__barra { grid-template-columns: auto minmax(0, 1fr); padding-inline: var(--esp-m); }
+  .sitio__barra .sitio__marca { justify-self: start; }
+  .sitio__busqueda { width: 100%; }
   .sitio__aviso p span + span { display: none; }
   .vitrina__ficha { grid-template-columns: 100%; grid-template-rows: auto auto; align-content: center; gap: var(--esp-m); padding: var(--esp-l) var(--esp-m); }
   .vitrina__foto-caja { height: clamp(180px, 46vw, 260px); }

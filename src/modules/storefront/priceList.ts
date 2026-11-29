@@ -172,3 +172,30 @@ export function availabilityNote(presentation: Pick<PublicPresentation, "availab
   if (presentation.availability === "disponible") return null;
   return availabilityBadge(presentation).text;
 }
+
+/**
+ * Busca en la lista el producto de una vitrina: el primero cuyo nombre y marca contienen todas
+ * las palabras. Devuelve null si el local no lo tiene cargado (la vitrina lo muestra sin precio).
+ */
+export function findProduct(products: readonly PublicProduct[], words: string): PublicProduct | null {
+  const wanted = normalizeText(words).split(/\s+/).filter(Boolean);
+  if (wanted.length === 0) return null;
+  return products.find((product) => {
+    const haystack = normalizeText(`${product.name} ${product.brand ?? ""}`);
+    return wanted.every((word) => haystack.includes(word));
+  }) ?? null;
+}
+
+export type LiveOffer = { presentation: string; price: string; note: string | null };
+
+/**
+ * Lo que la vitrina dice de un producto con los datos de la lista: la presentación más barata
+ * que hay hoy, su precio y, si corresponde, el aviso de stock. Si no queda ninguna, la más
+ * barata con «Sin stock».
+ */
+export function liveOffer(product: PublicProduct | null): LiveOffer | null {
+  if (!product || product.presentations.length === 0) return null;
+  const byPrice = [...product.presentations].sort((a, b) => a.price - b.price);
+  const chosen = byPrice.find((p) => p.availability !== "sin_stock") ?? byPrice[0]!;
+  return { presentation: chosen.name, price: priceText(chosen), note: availabilityNote(chosen) };
+}
