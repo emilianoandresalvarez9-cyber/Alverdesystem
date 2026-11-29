@@ -1,8 +1,11 @@
 import "fake-indexeddb/auto";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-const { rpc } = vi.hoisted(() => ({ rpc: vi.fn() }));
-vi.mock("../supabase/client", () => ({ getSupabase: () => ({ rpc }) }));
+const { rpc, auth } = vi.hoisted(() => ({ rpc: vi.fn(), auth: { signedIn: true } }));
+vi.mock("../supabase/client", () => ({ getSupabase: () => ({
+  rpc,
+  auth: { getSession: async () => ({ data: { session: auth.signedIn ? { user: { id: "u" } } : null }, error: null }) }
+}) }));
 
 const { isPermanentSyncError, synchronizePendingOperations } = await import("./sync");
 const { enqueueOperation, pendingOperations, resetOfflineStorageForTests } = await import("./queue");
@@ -11,7 +14,18 @@ describe("offline sync", () => {
   afterEach(async () => {
     vi.unstubAllGlobals();
     rpc.mockReset();
+    auth.signedIn = true;
     await resetOfflineStorageForTests();
+  });
+
+  it("sin sesión no envía nada ni marca las ventas como rechazadas", async () => {
+    vi.stubGlobal("navigator", { onLine: true });
+    auth.signedIn = false;
+    await enqueueOperation({ kind: "sale", payload: { shiftId: "shift-1" } });
+
+    expect(await synchronizePendingOperations()).toEqual({ synchronized: 0, failed: 0, rejected: 0 });
+    expect(rpc).not.toHaveBeenCalled();
+    expect((await pendingOperations())[0]?.retryable).toBeUndefined();
   });
 
   it("classifies integrity, permission, and schema errors as permanent", () => {

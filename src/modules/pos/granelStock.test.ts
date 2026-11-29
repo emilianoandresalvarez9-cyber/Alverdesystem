@@ -41,13 +41,17 @@ describe("RF-38: el granel no admite faltante (control en caja antes de cobrar)"
 });
 
 /** employee_stock_lots en memoria: devuelve todas las filas pedidas por presentación. */
-function stockClient(rows: { presentation_id: string; current_quantity: number; branch_id: string }[] | null, failing = false) {
+function stockClient(rows: { presentation_id: string; current_quantity: number; branch_id: string }[] | null, failing = false, hanging = false) {
   const builder = {
     select: () => builder,
     in: (_column: string, ids: string[]) => ({
-      then: <T,>(resolve: (value: unknown) => T) => Promise.resolve(failing
-        ? { data: null, error: { message: "network" } }
-        : { data: (rows ?? []).filter((row) => ids.includes(row.presentation_id)), error: null }).then(resolve)
+      abortSignal: (signal: AbortSignal) => ({
+        then: <T,>(resolve: (value: unknown) => T, reject: (reason: unknown) => T) => (hanging
+          ? new Promise((_ok, fail) => signal.addEventListener("abort", () => fail(signal.reason)))
+          : Promise.resolve(failing
+            ? { data: null, error: { message: "network" } }
+            : { data: (rows ?? []).filter((row) => ids.includes(row.presentation_id)), error: null })).then(resolve, reject)
+      })
     })
   };
   return { from: () => builder } as unknown as AppSupabaseClient;
@@ -70,5 +74,9 @@ describe("checkGranelStock", () => {
   it("sin granel en la venta no consulta nada, y si la consulta falla no bloquea: decide la base", async () => {
     expect(await checkGranelStock(stockClient(null, true), [{ lineId: "a", entry: alfajor, quantity: 3 }], "central", [])).toBeNull();
     expect(await checkGranelStock(stockClient(null, true), [weighed(400)], "central", [])).toBeNull();
+  });
+
+  it("si la nube no contesta, a los pocos segundos deja cobrar (no queda girando)", async () => {
+    expect(await checkGranelStock(stockClient(lots, false, true), [weighed(400)], "central", [], 30)).toBeNull();
   });
 });

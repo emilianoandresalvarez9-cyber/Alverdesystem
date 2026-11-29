@@ -17,6 +17,8 @@ interface StockLotsTableProps {
   hasActiveOpenBag?: (productId: string, branchId?: string | null) => boolean;
   enableFractioning?: boolean;
   onFraction?: (lot: StockLot) => void;
+  /** Después de un traspaso, para que el historial de traspasos se actualice. */
+  onTransferred?: () => void;
 }
 
 type LotAction = MenuAction & { key: "open" | "fraction" | "adjust" | "transfer" };
@@ -31,17 +33,19 @@ export function lotActions(lot: StockLot, opts: {
   onOpen: () => void; onFraction: () => void; onAdjust: () => void; onTransfer: () => void;
 }): { primary: LotAction | null; all: LotAction[] } {
   const isClosed = lot.status === "closed";
+  const hasStock = Number(lot.current_quantity) > 0;
   const isPending = lot.id.startsWith("pending:");
   const all: LotAction[] = [];
-  if (!isPending && !isClosed && !lot.opened_at) {
+  // Abrir es de las bolsas de granel: abrir un lote de frascos le ponía a todos la vida útil abierto.
+  if (!isPending && !isClosed && !lot.opened_at && lot.sold_by_weight && hasStock) {
     all.push({ key: "open", label: "Abrir bolsa", icon: "unarchive", onSelect: opts.onOpen,
       disabled: opts.hasActiveBag, reason: opts.hasActiveBag ? "Ya hay una bolsa abierta de este producto." : undefined });
   }
-  if (opts.canFraction && !isPending && !isClosed && lot.sold_by_weight && (Boolean(lot.opened_at) || !opts.hasActiveBag)) {
+  if (opts.canFraction && !isPending && !isClosed && hasStock && lot.sold_by_weight && (Boolean(lot.opened_at) || !opts.hasActiveBag)) {
     all.push({ key: "fraction", label: "Fraccionar", icon: "call_split", onSelect: opts.onFraction });
   }
   if (!isPending && !isClosed) all.push({ key: "adjust", label: "Ajustar", icon: "edit", onSelect: opts.onAdjust });
-  if (opts.canTransfer && !isPending && !isClosed && lot.current_quantity > 0) {
+  if (opts.canTransfer && !isPending && !isClosed && hasStock) {
     all.push({ key: "transfer", label: "Traspasar", icon: "swap_horiz", onSelect: opts.onTransfer });
   }
   const find = (key: LotAction["key"]) => all.find((a) => a.key === key && !a.disabled);
@@ -56,7 +60,8 @@ export function StockLotsTable({
   onOpenLot,
   hasActiveOpenBag,
   enableFractioning = false,
-  onFraction
+  onFraction,
+  onTransferred
 }: StockLotsTableProps) {
   const [expandedGroups, setExpandedGroups] = useState<Set<string>>(() => new Set());
   const [lotToAdjust, setLotToAdjust] = useState<StockLot | null>(null);
@@ -92,6 +97,7 @@ export function StockLotsTable({
   const badges = (lot: StockLot) => (
     <>
       {lot.status === "closed" && <Badge tone="neutro" icon="lock">Cerrado</Badge>}
+      {lot.status === "open" && Number(lot.current_quantity) === 0 && <Badge tone="neutro">Agotado</Badge>}
       {lot.id.startsWith("pending:") && <Badge tone="aviso" icon="sync">Pendiente de sincronización</Badge>}
     </>
   );
@@ -210,7 +216,7 @@ export function StockLotsTable({
         onSuccess={onRefresh}
       />
       {lotToTransfer && (
-        <TransferModal key={lotToTransfer.id} lot={lotToTransfer} onClose={() => setLotToTransfer(null)} onDone={onRefresh} />
+        <TransferModal key={lotToTransfer.id} lot={lotToTransfer} onClose={() => setLotToTransfer(null)} onDone={() => { onRefresh(); onTransferred?.(); }} />
       )}
     </>
   );

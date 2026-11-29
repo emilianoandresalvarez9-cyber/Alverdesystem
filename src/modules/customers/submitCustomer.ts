@@ -1,4 +1,5 @@
 import { createCustomer, CustomerCreateError } from "./api";
+import { parseAmount } from "../../shared/format/amount";
 
 export type NewCustomerForm = { name: string; phone: string; limit: string };
 
@@ -14,7 +15,10 @@ export type SubmitOutcome =
  */
 export async function submitNewCustomer(form: NewCustomerForm, isAdmin: boolean, retryLocalId?: string): Promise<SubmitOutcome> {
   try {
-    const creditLimit = isAdmin && form.limit.trim() ? Number(form.limit.replace(",", ".")) : null;
+    const creditLimit = isAdmin && form.limit.trim() ? parseAmount(form.limit) : null;
+    if (isAdmin && form.limit.trim() && creditLimit === null) {
+      return { status: "failed", message: "El tope tiene que ser un importe en pesos, por ejemplo 50.000 (o vacío para sin tope)." };
+    }
     const localId = await createCustomer({ name: form.name, phone: form.phone, creditLimit }, retryLocalId);
     return { status: "created", localId };
   } catch (error) {

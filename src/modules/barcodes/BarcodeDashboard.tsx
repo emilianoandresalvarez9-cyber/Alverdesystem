@@ -6,6 +6,7 @@ import { needsInternalCode } from "./internalCodes";
 import { CounterBulkSheet } from "./CounterBulkSheet";
 import { BarcodeScannerTester } from "./BarcodeScannerTester";
 import type { BarcodeScanLookup } from "./types";
+import { fetchAllPages } from "../../shared/supabase/paging";
 
 export function BarcodeDashboard() {
   const [activeTab, setActiveTab] = useState<"sheet" | "tester" | "generator">("sheet");
@@ -101,14 +102,16 @@ export function BarcodeDashboard() {
       const sb = getSupabase();
     
     // Presentaciones sin código interno; needsInternalCode decide cuáles lo necesitan (RF-20).
-    const { data, error: listError } = await sb
+    // Todas las páginas: con más de 1000 sin código (los envasados con código de fabricante nunca
+    // lo necesitan y quedan siempre en la lista) la primera página podía no traer ninguno pendiente.
+    const data = await fetchAllPages((from, to) => sb
       .from("product_presentations")
       .select("id, active, internal_barcode, product:products!inner(base_unit, manufacturer_barcode, active)")
-      .is("internal_barcode", null);
+      .is("internal_barcode", null)
+      .order("id")
+      .range(from, to));
 
-    if (listError) throw listError;
-
-    const pending = (data ?? []).filter((row) => needsInternalCode({
+    const pending = data.filter((row) => needsInternalCode({
       ...row,
       product: Array.isArray(row.product) ? (row.product[0] ?? null) : row.product
     }));

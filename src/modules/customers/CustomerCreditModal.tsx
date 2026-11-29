@@ -6,6 +6,7 @@ import { loadMovements, registerMovement, setCreditLimit } from "./api";
 import { subscribeToQueueChanges } from "../../shared/offline/queue";
 import { movementNote } from "./balance";
 import type { CreditMovementKind, CreditMovementRow, CustomerAccount } from "./types";
+import { parseAmount } from "../../shared/format/amount";
 
 type Props = {
   account: CustomerAccount;
@@ -46,7 +47,8 @@ export function CustomerCreditModal({ account, isAdmin, onClose, onChanged }: Pr
 
   async function submit(event: FormEvent) {
     event.preventDefault();
-    const value = Number(amount.replace(",", "."));
+    const value = parseAmount(amount);
+    if (value === null || value <= 0) return setMessage({ tone: "error", text: "Escribí el importe en pesos, por ejemplo 1.500 o 1500,50." });
     setBusy(true);
     try {
       await registerMovement({
@@ -69,8 +71,8 @@ export function CustomerCreditModal({ account, isAdmin, onClose, onChanged }: Pr
 
   async function saveLimit() {
     const trimmed = limit.trim();
-    const value = trimmed === "" ? null : Number(trimmed.replace(",", "."));
-    if (value !== null && !(value >= 0)) return setMessage({ tone: "error", text: "El tope tiene que ser un número (o vacío para sin tope)." });
+    const value = trimmed === "" ? null : parseAmount(trimmed);
+    if (trimmed !== "" && value === null) return setMessage({ tone: "error", text: "El tope tiene que ser un número (o vacío para sin tope)." });
     try {
       const outcome = await setCreditLimit(account.id, value);
       const limitText = value === null ? "sin tope" : `tope de ${formatMoney(value)}`;

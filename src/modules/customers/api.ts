@@ -30,11 +30,13 @@ export function accountsLoadError(online: boolean, cause: unknown): Error {
 export async function loadAccounts(): Promise<AccountsResult> {
   let base: Cached | undefined;
   let fromCache = false;
+  // Antes de pedir: lo que se envíe mientras tanto se suma (mejor de más que de menos para el tope).
+  const requestedAt = new Date().toISOString();
   try {
     const data = await fetchAllPages((from, to) =>
       getSupabase().from("customer_accounts").select("*").order("name").order("id").range(from, to));
     base = {
-      refreshedAt: new Date().toISOString(),
+      refreshedAt: requestedAt,
       accounts: data.map((row) => ({
         ...(row as CustomerAccount),
         balance: Number(row.balance),
@@ -47,7 +49,7 @@ export async function loadAccounts(): Promise<AccountsResult> {
     fromCache = true;
     if (!base) throw accountsLoadError(typeof navigator === "undefined" ? false : navigator.onLine, error);
   }
-  const pending = pendingDeltas(await allOperations());
+  const pending = pendingDeltas(await allOperations(), base.refreshedAt);
   return { accounts: withPending(base.accounts, pending), refreshedAt: base.refreshedAt, fromCache };
 }
 

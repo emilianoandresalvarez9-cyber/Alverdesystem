@@ -31,17 +31,27 @@ export async function queueStockOperation(payload: StockOfflinePayload, userId: 
 }
 
 /** Notify a form when the server acknowledges its queued operation. */
-export function watchStockOperationSync(localId: string, onSynced: () => void): () => void {
+/**
+ * Avisa cuando la operación sale de la cola (`onSynced`) o cuando la base la rechaza para siempre
+ * (`onRejected`, con el motivo). Antes un rechazo dejaba «Guardado… pendiente» sin decir nada.
+ */
+export function watchStockOperationSync(localId: string, onSynced: () => void, onRejected?: (reason: string) => void): () => void {
   let active = true;
   let notified = false;
   let unsubscribe = () => {};
 
   const check = () => {
     void pendingOperations().then((pending) => {
-      if (active && !notified && !pending.some((operation) => operation.localId === localId)) {
+      if (!active || notified) return;
+      const operation = pending.find((candidate) => candidate.localId === localId);
+      if (!operation) {
         notified = true;
         unsubscribe();
         onSynced();
+      } else if (operation.retryable === false && onRejected) {
+        notified = true;
+        unsubscribe();
+        onRejected(operation.failureMessage ?? "La base rechazó la operación.");
       }
     }).catch(() => {
       // A temporary IndexedDB read failure must not turn a queued operation into success.

@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { getSupabase } from "../../shared/supabase/client";
 import { loadErrorMessage } from "../../shared/supabase/loadError";
+import { fetchAllPages } from "../../shared/supabase/paging";
 import { exportToExcel } from "../../shared/export/excel";
 import { Button, EmptyState, Icon, Message, Options, SelectField, TextField } from "../../shared/ui";
 import { formatDayTime } from "../../shared/format/date";
@@ -65,20 +66,31 @@ export function BulkPriceUpdate() {
     setBusy(apply ? "apply" : "preview");
     setError("");
     try {
-      const { data, error: rpcError } = await sb.rpc("bulk_update_prices", {
+      const args = {
         p_percent: parsed.percent,
         p_scope: scope,
         ...(scope !== "all" ? { p_scope_id: scopeId } : {}),
         p_apply: apply,
         ...(roundTo100 ? { p_round_to: 100 } : {}),
         ...(priceBranch ? { p_branch_id: priceBranch } : {})
-      });
-      if (rpcError) throw new Error(rpcError.message);
-      const rows = (data ?? []).map((row) => ({ ...row, old_price: Number(row.old_price), new_price: Number(row.new_price) }));
+      };
+      // La API devuelve como mucho 1000 filas por pedido: con más presentaciones, la vista previa
+      // y el conteo quedaban cortados aunque se cambiaran todas. Al aplicar se pide una sola vez
+      // (aplica todo) y el total sale del lote guardado.
       if (apply) {
-        setApplied({ batchId: rows[0]?.batch_id ?? "", count: rows.length });
+        const { data, error: rpcError } = await sb.rpc("bulk_update_prices", args).range(0, 0);
+        if (rpcError) throw new Error(rpcError.message);
+        const batchId = data?.[0]?.batch_id ?? "";
+        let count = data?.length ?? 0;
+        if (batchId) {
+          const { data: batch } = await sb.from("price_update_batches").select("changed_count").eq("id", batchId).maybeSingle();
+          count = batch?.changed_count ?? count;
+        }
+        setApplied({ batchId, count });
         setPreview(null);
       } else {
+        const data = await fetchAllPages((from, to) => sb.rpc("bulk_update_prices", args).order("presentation_id").range(from, to));
+        const rows = data.map((row) => ({ ...row, old_price: Number(row.old_price), new_price: Number(row.new_price) }));
         setPreview(rows);
         setApplied(null);
       }
@@ -209,10 +221,9 @@ function RetagList({ highlightBatchId }: { highlightBatchId: string | null }) {
 
   useEffect(() => {
     if (!selected) return setRows(null);
-    void sb.rpc("price_batch_changes", { p_batch_id: selected }).then(({ data, error: err }) => {
-      if (err) return setError(err.message);
-      setRows((data ?? []).map((r) => ({ ...r, old_price: Number(r.old_price), new_price: Number(r.new_price) })));
-    });
+    fetchAllPages((from, to) => sb.rpc("price_batch_changes", { p_batch_id: selected }).order("presentation_id").range(from, to))
+      .then((data) => setRows(data.map((r) => ({ ...r, old_price: Number(r.old_price), new_price: Number(r.new_price) }))))
+      .catch((err: unknown) => setError(err instanceof Error ? err.message : String(err)));
   }, [sb, selected]);
 
   const { branches } = useBranch();

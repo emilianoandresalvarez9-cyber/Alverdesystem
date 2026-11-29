@@ -45,6 +45,10 @@ export function StockAdjustmentModal({
       setStatusMessage("Movimiento sincronizado correctamente.");
       setPendingFeedbackId(null);
       onClose();
+    }, (reason) => {
+      setStatusMessage(null);
+      setPendingFeedbackId(null);
+      setError(`No se guardó en la nube: ${reason}`);
     });
   }, [pendingFeedbackId, onClose]);
 

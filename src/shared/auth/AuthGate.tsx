@@ -1,6 +1,6 @@
 import { createContext, type PropsWithChildren, useContext, useEffect, useState } from "react";
 import { hasSupabaseConfig } from "../config/env";
-import { currentProfile, currentSession, readLastProfile, storeLastProfile } from "./session";
+import { currentProfile, currentSession, isOfflineAuthError, readLastProfile, storeLastProfile } from "./session";
 import { canAccess, homeFor, type AppRole, type Profile } from "./roles";
 import { EmptyState } from "../ui/EmptyState";
 
@@ -25,6 +25,15 @@ export function optimisticProfile(requiredRole?: AppRole, last: Profile | null =
   return last && last.active && canAccess(last.role, requiredRole) ? last : null;
 }
 
+/**
+ * Sin red no se puede verificar la sesión: se sigue con el último perfil verificado en este
+ * equipo (la caja vende con su copia local) y se vuelve a verificar al recuperar la conexión.
+ * Sólo si el error es de red; una sesión inválida sigue mandando al login.
+ */
+export function offlineProfile(error: unknown, requiredRole?: AppRole, last: Profile | null = readLastProfile(), online?: boolean): Profile | null {
+  return isOfflineAuthError(error, online) ? optimisticProfile(requiredRole, last) : null;
+}
+
 export function AuthGate({ requiredRole, children }: AuthGateProps) {
   const [profile, setProfile] = useState<Profile | null>(() => optimisticProfile(requiredRole));
 
@@ -35,7 +44,7 @@ export function AuthGate({ requiredRole, children }: AuthGateProps) {
       return;
     }
 
-    void currentSession()
+    const verify = () => currentSession()
       .then(async (session) => {
         if (!session) return leave("/");
         const found = await currentProfile(session);
@@ -44,7 +53,13 @@ export function AuthGate({ requiredRole, children }: AuthGateProps) {
         if (!canAccess(found.role, requiredRole)) return location.replace(homeFor(found.role));
         setProfile((shown) => (shown && shown.id === found.id && shown.role === found.role ? shown : found));
       })
-      .catch(() => leave("/"));
+      .catch((error: unknown) => {
+        const kept = offlineProfile(error, requiredRole);
+        if (!kept) return leave("/");
+        setProfile((shown) => shown ?? kept);
+        addEventListener("online", () => void verify(), { once: true });
+      });
+    void verify();
   }, [requiredRole]);
 
   if (!profile) {
