@@ -3,7 +3,7 @@ import { getSupabase } from "../../shared/supabase/client";
 import { Badge, Button, EmptyState, Message, Modal, SelectField, TextField, useCompact } from "../../shared/ui";
 import { useCurrentProfile } from "../../shared/auth/AuthGate";
 import { staffAccess } from "./staffAccess";
-import { mainBranch, runAndReload } from "./branchRules";
+import { branchChanges, mainBranch, runAndReload } from "./branchRules";
 
 type Branch = { id: string; name: string; address: string | null; created_at: string; archived_at: string | null };
 type Register = { id: string; branch_id: string; name: string; archived_at: string | null };
@@ -18,6 +18,7 @@ export function BranchesManager() {
   const [registers, setRegisters] = useState<Register[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
+  const [editingId, setEditingId] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     const supabase = getSupabase();
@@ -70,7 +71,18 @@ export function BranchesManager() {
                     {branch.address && <span className="meta">{branch.address}</span>}
                   </div>
                   {branch.archived_at && <Badge tone="neutro" icon="archive">Archivada</Badge>}
+                  {editingId !== branch.id && (
+                    <Button variant="fantasma" size="compacto" onClick={() => setEditingId(branch.id)}
+                      aria-label={`Editar nombre y dirección de ${branch.name}`}>Editar</Button>
+                  )}
                 </div>
+                {editingId === branch.id && (
+                  <EditBranchForm branch={branch} onCancel={() => setEditingId(null)}
+                    onSave={async (changes) => {
+                      await run(() => getSupabase().from("branches").update(changes).eq("id", branch.id));
+                      setEditingId(null);
+                    }} />
+                )}
                 {own.length === 0 ? (
                   <p className="relleno cuerpo-s suave">Sin cajas.</p>
                 ) : (
@@ -266,6 +278,31 @@ export function DeactivateDialog({ name, busy, onCancel, onConfirm }: {
         </p>
       </div>
     </Modal>
+  );
+}
+
+function EditBranchForm({ branch, onSave, onCancel }: {
+  branch: Branch;
+  onSave: (changes: { name: string; address: string | null }) => Promise<void>;
+  onCancel: () => void;
+}) {
+  const [name, setName] = useState(branch.name);
+  const [address, setAddress] = useState(branch.address ?? "");
+  const changes = branchChanges(name, address);
+  async function submit(event: FormEvent) {
+    event.preventDefault();
+    if (changes) await onSave(changes);
+  }
+  return (
+    <form className="relleno pila" onSubmit={submit} aria-label={`Editar ${branch.name}`}>
+      <TextField label="Nombre" required value={name} onChange={(e) => setName(e.target.value)} />
+      <TextField label="Dirección" help="Se muestra en el sitio público, en «Dónde estamos»." value={address}
+        onChange={(e) => setAddress(e.target.value)} />
+      <div className="fila">
+        <Button type="submit" icon="check" disabled={!changes}>Guardar</Button>
+        <Button variant="fantasma" onClick={onCancel}>Cancelar</Button>
+      </div>
+    </form>
   );
 }
 

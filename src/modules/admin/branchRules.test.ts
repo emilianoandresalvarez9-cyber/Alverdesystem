@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { describeBranchError, mainBranch, runAndReload } from "./branchRules";
+import { branchChanges, describeBranchError, mainBranch, runAndReload } from "./branchRules";
 
 const branch = (id: string, name: string, created_at: string, archived_at: string | null = null) => ({ id, name, created_at, archived_at });
 
@@ -45,5 +45,19 @@ describe("runAndReload (D-01): el error de la acción no se borra al recargar", 
     let reloaded = 0;
     expect(await runAndReload(async () => ({ error: null }), async () => { reloaded += 1; })).toBeNull();
     expect(reloaded).toBe(1);
+  });
+});
+
+describe("branchChanges: editar nombre y dirección de una sucursal", () => {
+  it("limpia espacios de más", () => {
+    expect(branchChanges("  Casa   central ", " Estero Bellaco 433  (Ciudadela) ")).toEqual({ name: "Casa central", address: "Estero Bellaco 433 (Ciudadela)" });
+  });
+
+  it("la dirección vacía queda como sin dirección", () => {
+    expect(branchChanges("Casa central", "   ")).toEqual({ name: "Casa central", address: null });
+  });
+
+  it("no deja guardar sin nombre", () => {
+    expect(branchChanges("  ", "Estero Bellaco 433")).toBeNull();
   });
 });
