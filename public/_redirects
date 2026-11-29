@@ -1,0 +1,4 @@
+# El sitio público se mudó a su propio proyecto (alverde-sitio). Quien tenga el enlace viejo,
+# llega al nuevo.
+/precios.html https://alverde-sitio.pages.dev/ 301
+/precios https://alverde-sitio.pages.dev/ 301

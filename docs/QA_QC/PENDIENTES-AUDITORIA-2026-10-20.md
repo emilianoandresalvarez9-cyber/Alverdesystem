@@ -56,6 +56,8 @@ Pendientes nuevos que dejó la prueba:
 
 Otros cambios del 28 y 29/11: sitio público rediseñado y con fotos de catálogo (#145, #149 a #152, #156).
 
+**El sitio público se separó el 29/11/2026.** Vive en el repositorio `alverde-sitio` y se publica en https://alverde-sitio.pages.dev. Este repositorio ya no tiene `precios.html`; `public/_redirects` manda el enlace viejo al nuevo. Las consultas `public_branches` y `public_price_list` siguen acá: son el contrato con el sitio, y cambiar sus columnas rompe el sitio sin que ninguna prueba de este repositorio lo avise.
+
 ## Estado al 27/11/2026
 
 Qué pasó desde que se escribió esta lista. «Mergeado» significa que está en `main` con el CI verde; ninguno
