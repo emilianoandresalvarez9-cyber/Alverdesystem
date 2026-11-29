@@ -75,3 +75,15 @@ export function fitInside(width: number, height: number, maxSide = PHOTO_MAX_SID
   const scale = Math.min(1, maxSide / Math.max(width, height));
   return { width: Math.round(width * scale), height: Math.round(height * scale) };
 }
+
+const fold = (text: string) => text.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+
+/** Productos cuyo nombre o marca tienen todas las palabras buscadas, sin importar tildes. */
+export function matchProducts<T extends { name: string; brand: string | null }>(products: readonly T[], search: string): T[] {
+  const words = fold(search).split(/\s+/).filter(Boolean);
+  if (words.length === 0) return [...products];
+  return products.filter((product) => {
+    const text = fold(`${product.name} ${product.brand ?? ""}`);
+    return words.every((word) => text.includes(word));
+  });
+}
