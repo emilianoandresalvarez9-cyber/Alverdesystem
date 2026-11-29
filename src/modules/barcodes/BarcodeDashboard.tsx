@@ -22,7 +22,7 @@ export function BarcodeDashboard() {
     // 1. Buscar en presentaciones internas
     const { data: presData, error: presentationError } = await sb
       .from("product_presentations")
-      .select("id, name, base_quantity, internal_barcode, sale_price, product:products(id, name, base_unit, active)")
+      .select("id, name, base_quantity, internal_barcode, sale_price, sold_by_weight, product:products(id, name, base_unit, active)")
       .eq("internal_barcode", scannedCode)
       .maybeSingle();
 
@@ -33,7 +33,9 @@ export function BarcodeDashboard() {
       const rawProd = presData.product as unknown as ProductRelation | ProductRelation[];
       const prod = Array.isArray(rawProd) ? rawProd[0] : rawProd;
       if (!prod) return;
-      const isBulk = prod.base_unit === "gram";
+      // E-07: granel es la presentación de Balanza (se pesa), no cualquier producto en gramos: una
+      // bolsa de 500 g también tiene unidad base gramo y no se pesa.
+      const isBulk = Boolean(presData.sold_by_weight);
       setLookupResult({
         found: true,
         barcode: scannedCode,
@@ -54,7 +56,7 @@ export function BarcodeDashboard() {
 
       // Flujo RF-22: si es granel, simulamos pedir peso
       if (isBulk) {
-        setFeedback({ kind: "success", message: `Producto a granel: ingresá el peso en gramos para ${prod.name}.` });
+        setFeedback({ kind: "success", message: `${prod.name} se vende por peso: en la caja se pesa en la balanza.` });
       }
       return;
     }

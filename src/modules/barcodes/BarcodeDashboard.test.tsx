@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 /** product_presentations en memoria, con el producto embebido como lo devuelve PostgREST. */
 const db = vi.hoisted(() => {
-  type Row = { id: string; name: string; active: boolean; internal_barcode: string | null; product: Record<string, unknown> };
+  type Row = { id: string; name: string; active: boolean; internal_barcode: string | null; product: Record<string, unknown>; sold_by_weight?: boolean; base_quantity?: number; sale_price?: number };
   const state = { rows: [] as Row[], seq: 1000 };
   const query = (table: string) => {
     let patch: Partial<Row> | null = null;
@@ -16,6 +16,10 @@ const db = vi.hoisted(() => {
       eq: (column: string, value: unknown) => { filters.push((row) => (row as Record<string, unknown>)[column] === value); return builder; },
       is: (column: string, value: unknown) => { filters.push((row) => (row as Record<string, unknown>)[column] === value); return builder; },
       in: () => builder,
+      maybeSingle: () => Promise.resolve({
+        data: table === "product_presentations" ? state.rows.filter((row) => filters.every((f) => f(row))).map((row) => ({ ...row }))[0] ?? null : null,
+        error: null
+      }),
       then: <T,>(resolve: (value: { data: unknown; error: null }) => T) => {
         if (table !== "product_presentations") return Promise.resolve({ data: [], error: null }).then(resolve);
         const matched = state.rows.filter((row) => filters.every((f) => f(row)));
@@ -89,5 +93,40 @@ describe("Códigos internos: generar los que faltan (RF-20)", () => {
 
     expect(codeOf("mayonesa")).toBeNull();
     expect(codeOf("chia")).toBe("2000000009991");
+  });
+});
+
+describe("E-07: el probador del lector reconoce el granel por la presentación de Balanza", () => {
+  async function scan(code: string) {
+    await act(async () => {
+      for (const key of [...code, "Enter"]) window.dispatchEvent(new KeyboardEvent("keydown", { key }));
+    });
+    await act(async () => { await new Promise((resolve) => setTimeout(resolve, 0)); });
+  }
+
+  beforeEach(() => {
+    db.state.rows = [
+      { id: "bolsa", name: "Bolsa 500 g", active: true, internal_barcode: "2000000000017", sold_by_weight: false, base_quantity: 1, sale_price: 2500,
+        product: { id: "p-bolsa", name: "Avena", base_unit: "gram", active: true } },
+      { id: "balanza", name: "Balanza", active: true, internal_barcode: "2000000000024", sold_by_weight: true, base_quantity: 1, sale_price: 8,
+        product: { id: "p-chia", name: "Chía", base_unit: "gram", active: true } }
+    ];
+  });
+
+  it("una bolsa envasada en gramos no se muestra como granel ni pide peso", async () => {
+    await click("Probar lector");
+    await scan("2000000000017");
+    expect(container.textContent).toContain("Avena · Bolsa 500 g");
+    expect(container.textContent).not.toContain("Granel");
+    expect(container.textContent).not.toContain("se vende por peso");
+  });
+
+  it("la presentación de Balanza se muestra como granel, con precio por kilo, sin pedir peso acá", async () => {
+    await click("Probar lector");
+    await scan("2000000000024");
+    expect(container.textContent).toContain("Granel");
+    expect(container.textContent).toContain("por kilo");
+    expect(container.textContent).toContain("Chía se vende por peso");
+    expect(container.textContent).not.toContain("ingresá el peso");
   });
 });

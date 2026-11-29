@@ -28,6 +28,8 @@ export function ScalePresentations() {
       .select("id, name, base_quantity, sale_price, sold_by_weight, product:products!inner(name, base_unit, active)")
       .eq("active", true)
       .in("products.base_unit", ["gram", "millilitre"])
+      // E-15: sin productos archivados.
+      .eq("products.active", true)
       .order("name");
     if (err) return setError(err.message);
     setRows((data ?? []).map((raw) => {
