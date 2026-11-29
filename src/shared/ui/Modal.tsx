@@ -28,7 +28,13 @@ export function Modal({ open, title, subtitle, onClose, footer, wide, children }
   useEffect(() => {
     const dialog = ref.current;
     if (!dialog) return;
-    if (open && !dialog.open) dialog.showModal();
+    if (open && !dialog.open) {
+      dialog.showModal();
+      // React aplica autoFocus al montar, cuando el <dialog> todavía está cerrado, y showModal()
+      // después lleva el foco al primer botón (la cruz de cerrar). Así el peso tipeado se perdía
+      // y el Enter cerraba el modal: se devuelve el foco al campo que lo pidió.
+      dialog.querySelector<HTMLElement>("[data-autofocus]")?.focus();
+    }
     if (!open && dialog.open) dialog.close();
   }, [open]);
 

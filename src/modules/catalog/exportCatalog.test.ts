@@ -31,6 +31,12 @@ describe("Excel del catálogo (RF-05)", () => {
     expect(rows[0]![col("Codigo de barras")]).toBe("2000000000015");
   });
 
+  it("sin código interno usa el del fabricante, el que lee el lector", () => {
+    const conFabricante = catalogExportRows([product({ manufacturer_barcode: "7790000000008", presentations: [granel, bolsa] })]);
+    expect(conFabricante[0]![col("Codigo de barras")]).toBe("2000000000015");
+    expect(conFabricante[1]![col("Codigo de barras")]).toBe("7790000000008");
+  });
+
   it("una presentación por unidad conserva su precio", () => {
     expect(rows[1]![col("Precio de venta")]).toBe("1900.00");
     expect(rows[1]![col("Precio por")]).toBe("unidad");

@@ -75,8 +75,11 @@ export function BackupCenter() {
   const exportCsv = (table: string, label: string) => run(`No se pudo exportar ${label}`, async () => {
     // La tabla llega por nombre en tiempo de ejecución: cliente sin tipos de tabla, solo para exportar.
     const exporter = getSupabase() as unknown as SupabaseClient;
-    downloadFile(jsonToCSV(await fetchAllRows(exporter, table)), `alverde-${table}.csv`, "text/csv");
-    return `${label} exportado.`;
+    const rows = await fetchAllRows(exporter, table);
+    // Sin filas el archivo salía vacío (ni siquiera la cabecera) y se avisaba «exportado».
+    if (rows.length === 0) return `${label}: todavía no hay registros, no se descargó ningún archivo.`;
+    downloadFile(jsonToCSV(rows), `alverde-${table}.csv`, "text/csv");
+    return `${label} exportado (${rows.length} ${rows.length === 1 ? "fila" : "filas"}).`;
   });
 
   return (

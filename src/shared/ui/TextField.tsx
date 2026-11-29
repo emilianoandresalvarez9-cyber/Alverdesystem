@@ -53,6 +53,7 @@ export const TextField = forwardRef<HTMLInputElement, TextFieldProps>(function T
           id={inputId}
           aria-invalid={error ? true : undefined}
           aria-describedby={described ? descriptionId : undefined}
+          data-autofocus={rest.autoFocus ? "" : undefined}
           {...rest}
           onFocus={(event) => {
             if (numeric) keepSelection.current = selectFilledValue(event.currentTarget);
