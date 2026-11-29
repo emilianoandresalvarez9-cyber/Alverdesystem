@@ -40,6 +40,7 @@ Errores que aparecieron en esa prueba y ya están corregidos:
 | La tarjeta del catálogo de un producto a granel no mostraba precio. | #159 |
 | «Ver lotes» en pantalla angosta dejaba el nombre en una columna; un faltante de 1 se leía «1.000 unidades». | #160 |
 | «Venta guardada … en qr» y el aviso de asignación de etiquetas. | #161 |
+| En la cuenta de un cliente, el movimiento recién guardado no aparecía en el historial hasta reabrirla. | #163 |
 
 Pendientes nuevos que dejó la prueba:
 
