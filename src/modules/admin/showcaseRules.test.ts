@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cleanStory, fitInside, itemsOf, moveItem, nextPosition, photoPath, photoProblem, type ShowcaseItem } from "./showcaseRules";
+import { cleanStory, fitInside, matchProducts, itemsOf, moveItem, nextPosition, photoPath, photoProblem, type ShowcaseItem } from "./showcaseRules";
 
 const item = (id: string, section: ShowcaseItem["section"], position: number): ShowcaseItem =>
   ({ id, section, product_id: `p-${id}`, position, photo_path: null, story: null });
@@ -63,5 +63,16 @@ describe("cleanStory", () => {
 
   it("corta en 240 caracteres", () => {
     expect(cleanStory("x".repeat(300))).toHaveLength(240);
+  });
+});
+
+describe("matchProducts", () => {
+  const list = [{ name: "Leche de almendras", brand: "Pampa Vida" }, { name: "Tofu", brand: "Tofu Manía" }, { name: "Maní tostado", brand: null }];
+  it("busca en nombre y marca, con todas las palabras y sin tildes", () => {
+    expect(matchProducts(list, "pampa leche").map((p) => p.name)).toEqual(["Leche de almendras"]);
+    expect(matchProducts(list, "MANI").map((p) => p.name)).toEqual(["Tofu", "Maní tostado"]);
+  });
+  it("sin búsqueda devuelve todos", () => {
+    expect(matchProducts(list, "  ")).toHaveLength(3);
   });
 });

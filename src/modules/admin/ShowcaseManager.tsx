@@ -3,7 +3,7 @@ import { getSupabase } from "../../shared/supabase/client";
 import { fetchAllPages } from "../../shared/supabase/paging";
 import { Button, EmptyState, Message, SelectField, TextField } from "../../shared/ui";
 import {
-  SHOWCASE_LIMIT, SHOWCASE_SECTIONS, STORY_LIMIT, cleanStory, fitInside, itemsOf, moveItem, nextPosition,
+  SHOWCASE_LIMIT, SHOWCASE_SECTIONS, STORY_LIMIT, cleanStory, fitInside, itemsOf, matchProducts, moveItem, nextPosition,
   photoPath, photoProblem, type ShowcaseItem, type ShowcaseSection
 } from "./showcaseRules";
 
@@ -218,7 +218,11 @@ function AddForm({ section, label, products, busy, onAdd }: {
   onAdd: (productId: string, story: string, file: File) => Promise<boolean>;
 }) {
   const [productId, setProductId] = useState("");
+  const [search, setSearch] = useState("");
   const [story, setStory] = useState("");
+  const found = matchProducts(products, search);
+  // El elegido sigue en la lista aunque la búsqueda cambie, para no perderlo de vista.
+  const options = productId && !found.some((p) => p.id === productId) ? [...products.filter((p) => p.id === productId), ...found] : found;
   const [file, setFile] = useState<File | null>(null);
   const [inputKey, setInputKey] = useState(0);
   async function submit(event: FormEvent) {
@@ -226,15 +230,18 @@ function AddForm({ section, label, products, busy, onAdd }: {
     if (!productId || !file) return;
     if (!(await onAdd(productId, story, file))) return;
     setProductId("");
+    setSearch("");
     setStory("");
     setFile(null);
     setInputKey((k) => k + 1);
   }
   return (
     <form className="relleno pila" onSubmit={submit} aria-label={`Agregar a ${label}`}>
+      <TextField label="Buscar producto" type="search" placeholder="Nombre o marca" value={search}
+        onChange={(e) => setSearch(e.target.value)} help={search ? `${found.length} producto(s)` : undefined} />
       <SelectField label={`Agregar a ${label}`} value={productId} onChange={(e) => setProductId(e.target.value)}>
-        <option value="">Elegí un producto…</option>
-        {products.map((p) => <option key={p.id} value={p.id}>{p.name}{p.brand ? ` · ${p.brand}` : ""}</option>)}
+        <option value="">{found.length === 0 ? "Ningún producto coincide" : "Elegí un producto…"}</option>
+        {options.map((p) => <option key={p.id} value={p.id}>{p.name}{p.brand ? ` · ${p.brand}` : ""}</option>)}
       </SelectField>
       <label className="campo">
         <span className="campo__etiqueta">Foto</span>

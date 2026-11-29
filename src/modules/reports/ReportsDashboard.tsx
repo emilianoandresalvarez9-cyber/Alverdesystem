@@ -2,6 +2,7 @@ import { useState, useEffect, type CSSProperties } from "react";
 import { EmptyState, Message, Options } from "../../shared/ui";
 import { getSupabase } from "../../shared/supabase/client";
 import { SalesHistory } from "./SalesHistory";
+import { ShiftsHistory } from "./ShiftsHistory";
 import { useBranch } from "../../shared/branch/BranchContext";
 import { toSalesReportLines, buildSalesReport, type SalesReportRow } from "./salesReport";
 import { dailyBars, percentOf } from "./reportCharts";
@@ -162,6 +163,7 @@ export function ReportsDashboard() {
         </section>
       </div>
 
+      <ShiftsHistory />
       <SalesHistory />
     </>
   );
