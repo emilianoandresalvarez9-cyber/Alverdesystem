@@ -64,8 +64,12 @@ export function BackupCenter() {
   });
 
   const downloadFull = () => run("No se pudo generar la copia completa", async () => {
-    if (!(await saveBackupToDisk(await generateFullBackup()))) throw new Error("no se pudo escribir el archivo");
-    return "Copia completa descargada. Guardala fuera de la notebook.";
+    const backup = await generateFullBackup();
+    if (!(await saveBackupToDisk(backup))) throw new Error("no se pudo escribir el archivo");
+    const missing = backup.missingTables ?? [];
+    return missing.length === 0
+      ? "Copia completa descargada. Guardala fuera de la notebook."
+      : `Copia descargada sin ${missing.join(", ")}: ${missing.length === 1 ? "esa tabla no está" : "esas tablas no están"} en la base todavía (falta aplicar su migración). Guardala fuera de la notebook.`;
   });
 
   const exportCsv = (table: string, label: string) => run(`No se pudo exportar ${label}`, async () => {

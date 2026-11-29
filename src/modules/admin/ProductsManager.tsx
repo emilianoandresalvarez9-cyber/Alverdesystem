@@ -236,11 +236,11 @@ export function ProductsManager() {
           />
           <SelectField label="Marca" value={form.brandId} onChange={e => setField({ brandId: e.target.value })}>
             <option value="">Sin marca</option>
-            {brands.map(b => <option key={b.id} value={b.id}>{b.name}</option>)}
+            {offerable(brands, form.brandId).map(b => <option key={b.id} value={b.id}>{b.name}{b.archived_at ? " (archivada)" : ""}</option>)}
           </SelectField>
           <SelectField label="Rubro" value={form.categoryId} onChange={e => setField({ categoryId: e.target.value })}>
             <option value="">Sin rubro</option>
-            {categories.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
+            {offerable(categories, form.categoryId).map(c => <option key={c.id} value={c.id}>{c.name}{c.archived_at ? " (archivado)" : ""}</option>)}
           </SelectField>
           <SelectField label="Unidad base" value={form.baseUnit} onChange={e => setField({ baseUnit: e.target.value as Enums<"base_unit"> })}>
             <option value="unit">Unidad</option>
@@ -328,4 +328,12 @@ export function ProductsManager() {
       </Modal>
     </>
   );
+}
+
+/**
+ * D-02: marcas y rubros archivados (también los que se archivaron al unir dos) no se ofrecen para
+ * asignar. El que el producto ya tiene se sigue mostrando, marcado, para no perderlo al guardar.
+ */
+function offerable<T extends { id: string; archived_at?: string | null }>(items: readonly T[], currentId: string): T[] {
+  return items.filter((item) => !item.archived_at || item.id === currentId);
 }

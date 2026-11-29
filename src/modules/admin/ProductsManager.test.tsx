@@ -197,3 +197,35 @@ describe("Administración de productos: producto sin presentación", () => {
     expect(updated?.textContent).toBe("Arveja");
   });
 });
+
+describe("D-02: marcas y rubros archivados en la ficha de producto", () => {
+  beforeEach(async () => {
+    await act(async () => { root.unmount(); });
+    memory.state.tables.brands = [
+      { id: "b-viva", name: "Arcor" },
+      { id: "b-unida", name: "arcor", archived_at: "2026-11-01T00:00:00Z" }
+    ];
+    memory.state.tables.categories = [
+      { id: "c-vivo", name: "Cereales" },
+      { id: "c-viejo", name: "Cereales viejo", archived_at: "2026-11-01T00:00:00Z" }
+    ];
+    memory.state.tables.products = [{ id: "avena", name: "Avena", active: true, base_unit: "unit", brand_id: "b-unida", category_id: "c-vivo" }];
+    root = createRoot(container);
+    await act(async () => { root.render(<ProductsManager />); });
+  });
+
+  const options = (label: string) => [...field(label).querySelectorAll("option")].map((o) => o.textContent);
+
+  it("un producto nuevo no ofrece marcas ni rubros archivados", () => {
+    expect(options("Marca")).toEqual(["Sin marca", "Arcor"]);
+    expect(options("Rubro")).toEqual(["Sin rubro", "Cereales"]);
+  });
+
+  it("si el producto ya tiene una marca archivada, se muestra marcada y no se pierde", async () => {
+    await type("Producto", "avena");
+    expect(options("Marca")).toEqual(["Sin marca", "Arcor", "arcor (archivada)"]);
+    expect(field("Marca").value).toBe("b-unida");
+    expect(options("Rubro")).toEqual(["Sin rubro", "Cereales"]);
+  });
+});
+

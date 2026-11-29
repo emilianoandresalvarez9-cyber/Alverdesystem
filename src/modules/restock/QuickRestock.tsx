@@ -9,6 +9,7 @@ import type { PresentationLookupResult } from "./types";
 import type { CatalogProduct } from "../catalog/types";
 import { lookupEntriesFromCatalog, presentationsForCode } from "./presentationLookup";
 import "../../styles/stock.css";
+import { restockQuantityUnit } from "./quantityUnit";
 
 interface QuickRestockProps {
   onSuccess?: () => void;
@@ -56,7 +57,7 @@ export function QuickRestock({ onSuccess }: QuickRestockProps) {
     const show = (found: PresentationLookupResult[]) => {
       setMatches(found);
       setChosenId(found.length === 1 ? found[0]!.presentation_id : "");
-      setQuantity("1");
+      setQuantity(restockQuantityUnit(found.length === 1 ? found[0]! : null).initial);
     };
 
     try {
@@ -100,6 +101,7 @@ export function QuickRestock({ onSuccess }: QuickRestockProps) {
   };
 
   const foundPresentation = matches.find((match) => match.presentation_id === chosenId) ?? null;
+  const quantityUnit = restockQuantityUnit(foundPresentation);
   const clearFound = () => {
     setMatches([]);
     setChosenId("");
@@ -201,6 +203,8 @@ export function QuickRestock({ onSuccess }: QuickRestockProps) {
               label="Cantidad a ingresar"
               type="number"
               numeric
+              suffix={quantityUnit.suffix}
+              help={quantityUnit.help}
               min="0.001"
               step={0.001}
               value={quantity}

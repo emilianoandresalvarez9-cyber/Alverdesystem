@@ -36,7 +36,10 @@ export function MarginDashboard() {
       [presentations, lots] = await Promise.all([
         fetchAllPages((from, to) => sb
           .from("product_presentations")
-          .select("id, name, sale_price, sold_by_weight, product_id, products(name)")
+          .select("id, name, sale_price, sold_by_weight, product_id, products!inner(name)")
+          // E-15: sólo lo que se vende: sin presentaciones ni productos archivados.
+          .eq("active", true)
+          .eq("products.active", true)
           .order("id")
           .range(from, to)),
         fetchAllPages((from, to) => sb

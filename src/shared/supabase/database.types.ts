@@ -4,6 +4,54 @@ export type Json = string | number | boolean | null | { [key: string]: Json | un
 export type Database = {
   public: {
     Tables: {
+      arca_runner: {
+        Row: {
+          id: number
+          holder: string | null
+          locked_until: string
+        }
+        Insert: {
+          id?: number
+          holder?: string | null
+          locked_until?: string
+        }
+        Update: {
+          id?: number
+          holder?: string | null
+          locked_until?: string
+        }
+        Relationships: []
+      }
+      arca_tickets: {
+        Row: {
+          environment: string
+          cuit: string
+          service: string
+          token: string
+          sign: string
+          expires_at: string
+          created_at: string
+        }
+        Insert: {
+          environment: string
+          cuit: string
+          service?: string
+          token: string
+          sign: string
+          expires_at: string
+          created_at?: string
+        }
+        Update: {
+          environment?: string
+          cuit?: string
+          service?: string
+          token?: string
+          sign?: string
+          expires_at?: string
+          created_at?: string
+        }
+        Relationships: []
+      }
       audit_history: {
         Row: {
           id: number
@@ -275,6 +323,101 @@ export type Database = {
           updated_at?: string
         }
         Relationships: []
+      }
+      fiscal_settings: {
+        Row: {
+          id: string
+          branch_id: string
+          enabled: boolean
+          cuit: string | null
+          tax_condition: string
+          point_of_sale: number | null
+          environment: string
+          updated_at: string
+        }
+        Insert: {
+          id?: string
+          branch_id: string
+          enabled?: boolean
+          cuit?: string | null
+          tax_condition?: string
+          point_of_sale?: number | null
+          environment?: string
+          updated_at?: string
+        }
+        Update: {
+          id?: string
+          branch_id?: string
+          enabled?: boolean
+          cuit?: string | null
+          tax_condition?: string
+          point_of_sale?: number | null
+          environment?: string
+          updated_at?: string
+        }
+        Relationships: [
+          { foreignKeyName: "fiscal_settings_branch_id_fkey"; columns: ["branch_id"]; isOneToOne: true; referencedRelation: "branches"; referencedColumns: ["id"] }
+        ]
+      }
+      invoices: {
+        Row: {
+          id: string
+          sale_id: string
+          branch_id: string
+          status: string
+          environment: string
+          voucher_type: number
+          point_of_sale: number
+          voucher_number: number | null
+          total_amount: number
+          cae: string | null
+          cae_due_date: string | null
+          attempts: number
+          last_error: string | null
+          authorized_at: string | null
+          created_at: string
+          updated_at: string
+        }
+        Insert: {
+          id?: string
+          sale_id: string
+          branch_id: string
+          status?: string
+          environment: string
+          voucher_type: number
+          point_of_sale: number
+          voucher_number?: number | null
+          total_amount: number
+          cae?: string | null
+          cae_due_date?: string | null
+          attempts?: number
+          last_error?: string | null
+          authorized_at?: string | null
+          created_at?: string
+          updated_at?: string
+        }
+        Update: {
+          id?: string
+          sale_id?: string
+          branch_id?: string
+          status?: string
+          environment?: string
+          voucher_type?: number
+          point_of_sale?: number
+          voucher_number?: number | null
+          total_amount?: number
+          cae?: string | null
+          cae_due_date?: string | null
+          attempts?: number
+          last_error?: string | null
+          authorized_at?: string | null
+          created_at?: string
+          updated_at?: string
+        }
+        Relationships: [
+          { foreignKeyName: "invoices_branch_id_fkey"; columns: ["branch_id"]; isOneToOne: false; referencedRelation: "branches"; referencedColumns: ["id"] },
+          { foreignKeyName: "invoices_sale_id_fkey"; columns: ["sale_id"]; isOneToOne: true; referencedRelation: "sales"; referencedColumns: ["id"] }
+        ]
       }
       labels: {
         Row: {
@@ -1078,6 +1221,55 @@ export type Database = {
         }
         Returns: boolean
       }
+      arca_mark_authorized: {
+        Args: {
+          p_invoice_id: string
+          p_number: number
+          p_cae: string
+          p_cae_due: string
+        }
+        Returns: undefined
+      }
+      arca_mark_rejected: {
+        Args: {
+          p_invoice_id: string
+          p_error: string
+        }
+        Returns: undefined
+      }
+      arca_mark_retry: {
+        Args: {
+          p_invoice_id: string
+          p_error: string
+        }
+        Returns: undefined
+      }
+      arca_release_lease: {
+        Args: {
+          p_holder: string
+        }
+        Returns: undefined
+      }
+      arca_release_number: {
+        Args: {
+          p_invoice_id: string
+        }
+        Returns: undefined
+      }
+      arca_reserve_number: {
+        Args: {
+          p_invoice_id: string
+          p_number: number
+        }
+        Returns: boolean
+      }
+      arca_take_lease: {
+        Args: {
+          p_holder: string
+          p_seconds?: number
+        }
+        Returns: boolean
+      }
       assert_lot_branch_access: {
         Args: {
           p_lot_id: string
@@ -1308,6 +1500,12 @@ export type Database = {
           p_branch_id: string
         }
         Returns: string
+      }
+      retry_invoice: {
+        Args: {
+          p_invoice_id: string
+        }
+        Returns: undefined
       }
       save_supplier_product_cost: {
         Args: {

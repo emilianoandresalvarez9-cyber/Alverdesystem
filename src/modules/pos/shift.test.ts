@@ -4,8 +4,9 @@ import { resetOfflineStorageForTests } from "../../shared/offline/queue";
 
 // Cliente de Supabase simulado: sólo lo que usa openShift (buscar un turno propio abierto y crearlo).
 const upsert = vi.fn();
+const ownOpenShift = vi.hoisted(() => ({ result: { data: null as unknown, error: null as unknown } }));
 vi.mock("../../shared/supabase/client", () => {
-  const query = { eq: () => query, maybeSingle: async () => ({ data: null, error: null }) };
+  const query = { eq: () => query, maybeSingle: async () => ownOpenShift.result };
   return {
     getSupabase: () => ({
       auth: { getUser: async () => ({ data: { user: { id: "cajera" } } }) },
@@ -20,6 +21,7 @@ const register = { id: "c9", name: "Caja Norte", branchName: "Norte", branchId: 
 describe("abrir turno (RF-66)", () => {
   beforeEach(() => {
     upsert.mockReset();
+    ownOpenShift.result = { data: null, error: null };
   });
   afterEach(async () => {
     vi.unstubAllGlobals();
@@ -33,6 +35,23 @@ describe("abrir turno (RF-66)", () => {
     });
     await expect(openShift(register, 0, "cajera")).rejects.toThrow(/Caja Norte es de la sucursal Norte/);
     expect(await currentShift("cajera")).toBeUndefined();
+  });
+
+  it("E-04: si no se puede comprobar el turno propio abierto, no abre otro encima", async () => {
+    vi.stubGlobal("navigator", { onLine: true });
+    ownOpenShift.result = { data: null, error: { code: "PGRST000", message: "fetch failed" } };
+    await expect(openShift(register, 0, "cajera")).rejects.toThrow(/No se pudo comprobar si ya tenés un turno abierto en Caja Norte/);
+    expect(upsert).not.toHaveBeenCalled();
+    expect(await currentShift("cajera")).toBeUndefined();
+  });
+
+  it("retoma el turno propio que quedó abierto en la caja", async () => {
+    vi.stubGlobal("navigator", { onLine: true });
+    ownOpenShift.result = { data: { id: "turno-previo", opened_at: "2026-11-29T12:00:00Z", initial_balance: 3000 }, error: null };
+    const shift = await openShift(register, 0, "cajera");
+    expect(shift.id).toBe("turno-previo");
+    expect(shift.initialBalance).toBe(3000);
+    expect(upsert).not.toHaveBeenCalled();
   });
 
   it("sin conexión el turno se abre igual en el equipo, para seguir vendiendo", async () => {

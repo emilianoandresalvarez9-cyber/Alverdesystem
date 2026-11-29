@@ -40,11 +40,25 @@ function analyze() {
   return { created, granted };
 }
 
+/**
+ * Tablas que sólo usa la función de servidor de facturación (service_role): ni el personal ni
+ * administración las leen desde el navegador. Tienen que quedar sin GRANT a authenticated.
+ */
+const SERVER_ONLY = ["arca_tickets", "arca_runner"];
+
 describe("permisos explícitos de tablas", () => {
+  it("las tablas de la función de servidor no se conceden a authenticated", () => {
+    const { created, granted } = analyze();
+    for (const table of SERVER_ONLY) {
+      expect(created, table).toContain(table);
+      expect(granted.has(table), `${table} no debe tener GRANT a authenticated`).toBe(false);
+    }
+  });
+
   it("toda tabla creada en public tiene un GRANT explícito a authenticated", () => {
     const { created, granted } = analyze();
     expect(created.length).toBeGreaterThan(20);
-    const missing = created.filter((t) => !granted.has(t));
+    const missing = created.filter((t) => !granted.has(t) && !SERVER_ONLY.includes(t));
     expect(missing, `tablas sin GRANT a authenticated: ${missing.join(", ")}`).toEqual([]);
   });
 });

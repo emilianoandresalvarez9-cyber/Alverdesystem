@@ -1,5 +1,6 @@
 import { type FormEvent, useCallback, useEffect, useState } from "react";
 import { getSupabase } from "../../shared/supabase/client";
+import { loadErrorMessage } from "../../shared/supabase/loadError";
 import type { Database } from "../../shared/supabase/database.types";
 import { Button, EmptyState, Icon, Message, SelectField, TextField, useCompact } from "../../shared/ui";
 import { formatDay, formatDayTime } from "../../shared/format/date";
@@ -27,7 +28,12 @@ export function AuditHistoryPage() {
 
   useEffect(() => {
     void sb.from("profiles").select("id, display_name").order("display_name")
-      .then(({ data }) => setPeople(data ?? []));
+      .then((result) => {
+        // D-04: la lista de personas vacía sin aviso parecía un historial sin nadie.
+        const failed = loadErrorMessage("las personas del filtro", result);
+        if (failed) setError(failed);
+        setPeople(result.data ?? []);
+      });
   }, [sb]);
 
   const search = useCallback(async (current: AuditFilters) => {

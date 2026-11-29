@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback } from "react";
 import { getSupabase } from "../../shared/supabase/client";
+import { loadErrorMessage } from "../../shared/supabase/loadError";
 import { loadCatalogSnapshot, saveCatalogSnapshot } from "../../shared/offline/queue";
 import type { CatalogProduct, Brand, Category, Label, CatalogFilters } from "./types";
 import { parseBranchPrices } from "./branchPricing";
@@ -80,7 +81,10 @@ export function useCatalog(): UseCatalogReturn {
       });
     }
 
+    // D-04: los productos sirven igual; si fallan las listas de filtros se avisa en vez de mostrar
+    // los filtros vacíos como si no hubiera marcas, rubros ni etiquetas.
     return {
+      filtersError: loadErrorMessage("los filtros de marca, rubro y etiqueta", brandsRes, categoriesRes, labelsRes),
       products: Array.from(productMap.values()),
       brands: (brandsRes.data ?? []) as Brand[],
       categories: (categoriesRes.data ?? []) as Category[],
@@ -97,6 +101,7 @@ export function useCatalog(): UseCatalogReturn {
       setBrands(data.brands);
       setCategories(data.categories);
       setLabels(data.labels);
+      setError(data.filtersError);
       // Persistir snapshot offline (rows: unknown[])
       await saveCatalogSnapshot(data.products);
     } catch (err) {
