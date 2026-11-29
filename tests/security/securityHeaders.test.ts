@@ -46,6 +46,11 @@ describe("cabeceras de seguridad (Cloudflare Pages)", () => {
     expect(connect).toBe("connect-src 'self' https://abcd.supabase.co wss://abcd.supabase.co");
   });
 
+  it("las imágenes vienen del sitio o del Storage del proyecto configurado, de ningún otro lado", () => {
+    const img = directive(contentSecurityPolicy({ scriptHashes: [], supabaseUrl: "https://abcd.supabase.co" }), "img-src");
+    expect(img).toBe("img-src 'self' data: blob: https://abcd.supabase.co");
+  });
+
   it("la build escribe _headers con el hash de los HTML que armó y la URL configurada", () => {
     const plugin: Plugin = securityHeaders();
     (plugin.configResolved as unknown as (c: ResolvedConfig) => void)({ env: { VITE_SUPABASE_URL: "https://abcd.supabase.co" } } as unknown as ResolvedConfig);

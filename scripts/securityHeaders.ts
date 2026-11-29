@@ -12,7 +12,8 @@
  *
  * Qué permite y por qué (revisado contra la build, octubre 2026):
  * - img-src data: blob: → los íconos son SVG en data: dentro del CSS; exportar un código de
- *   barras a PNG dibuja un blob: en un canvas.
+ *   barras a PNG dibuja un blob: en un canvas. Más el origen HTTP de Supabase: las fotos de las
+ *   vitrinas del sitio están en su Storage y Administración las muestra.
  * - style-src 'unsafe-inline' → React usa atributos style (anchos de medidores, etc.).
  * - worker-src 'self' → el service worker del modo sin conexión.
  * Lo usa vite.config.ts (noSecretKeysInBundle está al lado). Sin APIs del navegador.
@@ -48,7 +49,7 @@ export function contentSecurityPolicy({ scriptHashes, supabaseUrl }: { scriptHas
     "default-src 'self'",
     ["script-src 'self'", ...hashes].join(" "),
     "style-src 'self' 'unsafe-inline'",
-    "img-src 'self' data: blob:",
+    ["img-src 'self' data: blob:", supabaseOrigins(supabaseUrl)[0]].join(" "),
     "font-src 'self'",
     ["connect-src 'self'", ...supabaseOrigins(supabaseUrl)].join(" "),
     "worker-src 'self'",

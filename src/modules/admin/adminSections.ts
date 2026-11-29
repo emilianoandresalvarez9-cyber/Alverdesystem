@@ -1,14 +1,14 @@
 import type { IconName } from "../../shared/ui";
 
 /**
- * Administración en cinco grupos y catorce secciones (decisión del sistema de diseño):
- * las 13 pestañas de antes más Márgenes (RF-26), que existía pero no tenía cómo abrirse.
+ * Administración en cinco grupos y quince secciones (decisión del sistema de diseño):
+ * las 13 pestañas de antes, Márgenes (RF-26) y Vitrinas del sitio (fotos del sitio público).
  * El id va en el hash de la URL (`/admin.html#margenes`): se puede enlazar y volver atrás.
  */
 export type AdminSectionId =
   | "reportes" | "margenes"
   | "lotes" | "fraccionamiento" | "faltantes" | "proveedores"
-  | "productos" | "precios" | "clasificadores" | "balanza"
+  | "productos" | "precios" | "clasificadores" | "balanza" | "vitrinas"
   | "sucursales" | "trazabilidad"
   | "codigos" | "configuracion";
 
@@ -30,7 +30,8 @@ export const ADMIN_GROUPS: AdminGroup[] = [
     { id: "productos", label: "Productos", icon: "inventory_2" },
     { id: "precios", label: "Precios sugeridos", icon: "price_change" },
     { id: "clasificadores", label: "Marcas, rubros y etiquetas", icon: "label" },
-    { id: "balanza", label: "Balanza", icon: "scale" }
+    { id: "balanza", label: "Balanza", icon: "scale" },
+    { id: "vitrinas", label: "Vitrinas del sitio", icon: "storefront" }
   ] },
   { label: "Negocio", sections: [
     { id: "sucursales", label: "Sucursales y cajas", icon: "storefront" },

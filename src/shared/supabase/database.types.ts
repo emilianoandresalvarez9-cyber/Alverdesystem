@@ -122,8 +122,8 @@ export type Database = {
           final_balance: number | null
           status: string
           user_id: string
-          counted_cash: number | null
           created_at: string
+          counted_cash: number | null
         }
         Insert: {
           id?: string
@@ -134,8 +134,8 @@ export type Database = {
           final_balance?: number | null
           status?: string
           user_id: string
-          counted_cash?: number | null
           created_at?: string
+          counted_cash?: number | null
         }
         Update: {
           id?: string
@@ -146,8 +146,8 @@ export type Database = {
           final_balance?: number | null
           status?: string
           user_id?: string
-          counted_cash?: number | null
           created_at?: string
+          counted_cash?: number | null
         }
         Relationships: [
           { foreignKeyName: "cash_shifts_register_id_fkey"; columns: ["register_id"]; isOneToOne: false; referencedRelation: "registers"; referencedColumns: ["id"] },
@@ -718,6 +718,41 @@ export type Database = {
           { foreignKeyName: "sales_user_id_fkey"; columns: ["user_id"]; isOneToOne: false; referencedRelation: "profiles"; referencedColumns: ["id"] }
         ]
       }
+      showcase_items: {
+        Row: {
+          id: string
+          section: string
+          product_id: string
+          position: number
+          photo_path: string | null
+          story: string | null
+          created_at: string
+          updated_at: string
+        }
+        Insert: {
+          id?: string
+          section: string
+          product_id: string
+          position?: number
+          photo_path?: string | null
+          story?: string | null
+          created_at?: string
+          updated_at?: string
+        }
+        Update: {
+          id?: string
+          section?: string
+          product_id?: string
+          position?: number
+          photo_path?: string | null
+          story?: string | null
+          created_at?: string
+          updated_at?: string
+        }
+        Relationships: [
+          { foreignKeyName: "showcase_items_product_id_fkey"; columns: ["product_id"]; isOneToOne: false; referencedRelation: "products"; referencedColumns: ["id"] }
+        ]
+      }
       stock_lots: {
         Row: {
           id: string
@@ -1236,6 +1271,18 @@ export type Database = {
           sold_by_weight: boolean
           price: number
           availability: string
+        }[]
+      }
+      public_showcase: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          section: string
+          position: number
+          product_id: string
+          product_name: string
+          brand_name: string
+          story: string
+          photo_path: string
         }[]
       }
       quick_restock: {

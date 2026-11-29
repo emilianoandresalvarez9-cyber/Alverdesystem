@@ -19,6 +19,7 @@ import { MarginDashboard } from "../modules/reports/MarginDashboard";
 import {
   ADMIN_GROUPS, sectionFromHash, sectionLabel, type AdminSectionId
 } from "../modules/admin/adminSections";
+import { ShowcaseManager } from "../modules/admin/ShowcaseManager";
 import "../styles/admin.css";
 
 type ViewTransitionDocument = Document & { startViewTransition?: (update: () => void) => unknown };
@@ -107,6 +108,7 @@ function AdminSectionView({ section }: { section: AdminSectionId }): ReactNode {
     );
     case "clasificadores": return <Classifiers />;
     case "balanza": return <ScalePresentations />;
+    case "vitrinas": return <ShowcaseManager />;
     case "sucursales": return <BranchesManager />;
     case "trazabilidad": return <AuditHistoryPage />;
     case "codigos": return <BarcodeDashboard />;
