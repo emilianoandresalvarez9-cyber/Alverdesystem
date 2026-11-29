@@ -18,6 +18,7 @@ import { useScanner } from "./useScanner";
 import { useBranch } from "../../shared/branch/BranchContext";
 import { useCurrentProfile } from "../../shared/auth/AuthGate";
 import { registerBranchWarning } from "./registerBranch";
+import { parseOpeningCash } from "./openingCash";
 import { loadAccounts } from "../customers/api";
 import { exceedsLimit, filterAccounts } from "../customers/balance";
 import type { CustomerAccount } from "../customers/types";
@@ -144,7 +145,7 @@ function SetupCard({ title, subtitle, children }: { title: string; subtitle?: st
 function OpenShiftForm({ register, onOpened, onChangeRegister }: {
   register: RegisterOption; onOpened: (shift: CurrentShift) => void; onChangeRegister: () => void;
 }) {
-  const [initial, setInitial] = useState("0");
+  const [initial, setInitial] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const profile = useCurrentProfile();
@@ -154,8 +155,8 @@ function OpenShiftForm({ register, onOpened, onChangeRegister }: {
   async function submit(event: FormEvent) {
     event.preventDefault();
     if (otherBranch) return;
-    const amount = Number(initial.replace(",", "."));
-    if (!(amount >= 0)) return setError("Ingresá el efectivo inicial (puede ser 0).");
+    const amount = parseOpeningCash(initial);
+    if (amount === null) return setError("Ingresá el efectivo inicial en pesos, sin puntos de miles (puede ser 0).");
     setBusy(true);
     setError(null);
     try {
@@ -170,7 +171,7 @@ function OpenShiftForm({ register, onOpened, onChangeRegister }: {
   return (
     <SetupCard title={`Abrir turno en ${register.name}`} subtitle={register.branchName ?? undefined}>
       <form onSubmit={submit} className="pila">
-        <TextField label="Efectivo en la caja al empezar" inputMode="decimal" numeric value={initial}
+        <TextField label="Efectivo en la caja al empezar" inputMode="decimal" numeric placeholder="0" value={initial}
           onChange={(e) => setInitial(e.target.value)} help="Sin conexión el turno se abre igual y se registra al volver internet." />
         {otherBranch && <Message tone="aviso">{otherBranch}</Message>}
         {error && <Message tone="error">{error}</Message>}
