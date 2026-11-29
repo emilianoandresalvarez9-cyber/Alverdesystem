@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { jsonToCSV } from "./export";
+import { jsonToCSV, localTimestamp } from "./export";
 
 describe("jsonToCSV (RF-43, C-02): CSV que Excel en español abre en columnas", () => {
   const csv = jsonToCSV([
@@ -26,5 +26,30 @@ describe("jsonToCSV (RF-43, C-02): CSV que Excel en español abre en columnas", 
 
   it("sin filas devuelve vacío", () => {
     expect(jsonToCSV([])).toBe("");
+  });
+});
+
+describe("jsonToCSV: fechas y códigos que Excel no arruina", () => {
+  it("pasa las fechas de UTC a la hora del equipo", () => {
+    const iso = "2026-11-29T05:05:59.284+00:00";
+    const date = new Date(iso);
+    const pad = (n: number) => String(n).padStart(2, "0");
+    const expected = `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())} ${pad(date.getHours())}:${pad(date.getMinutes())}:${pad(date.getSeconds())}`;
+    expect(localTimestamp(iso)).toBe(expected);
+    expect(jsonToCSV([{ occurred_at: iso }])).toContain(`"${expected}"`);
+  });
+
+  it("deja igual lo que no es una fecha con hora", () => {
+    expect(localTimestamp("2026-12-08")).toBe("2026-12-08");
+    expect(localTimestamp("Yerba orgánica")).toBe("Yerba orgánica");
+  });
+
+  it("escribe los códigos como texto para que no pierdan ceros ni se vean como 7,79E+12", () => {
+    const csv = jsonToCSV([{ manufacturer_barcode: "0779000000027", supplier_product_code: "00123", name: "Jugo" }]);
+    expect(csv).toContain('"=""0779000000027""";"=""00123""";"Jugo"');
+  });
+
+  it("un código vacío queda vacío", () => {
+    expect(jsonToCSV([{ internal_barcode: "" }])).toContain('\r\n""');
   });
 });

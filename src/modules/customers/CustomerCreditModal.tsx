@@ -4,6 +4,7 @@ import { formatMoney } from "../pos/money";
 import { formatDayTime } from "../../shared/format/date";
 import { loadMovements, registerMovement, setCreditLimit } from "./api";
 import { subscribeToQueueChanges } from "../../shared/offline/queue";
+import { movementNote } from "./balance";
 import type { CreditMovementKind, CreditMovementRow, CustomerAccount } from "./types";
 
 type Props = {
@@ -141,7 +142,7 @@ export function CustomerCreditModal({ account, isAdmin, onClose, onChanged }: Pr
                     <td className="cifra">{when(row.occurred_at)}</td>
                     <td>{kindText(row)}</td>
                     <td>{row.user_name ?? "—"}</td>
-                    <td className="suave">{row.note ?? (row.sale_id ? "Venta" : "—")}</td>
+                    <td className="suave">{movementNote(row.note, Boolean(row.sale_id))}</td>
                     <td className={row.delta > 0 ? "num fuerte" : "num"}>{row.delta > 0 ? "+" : "−"}{formatMoney(Math.abs(row.delta))}</td>
                   </tr>
                 ))}

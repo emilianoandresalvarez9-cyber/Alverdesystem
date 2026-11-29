@@ -20,6 +20,7 @@ import { useBranch } from "../../shared/branch/BranchContext";
 import { useCurrentProfile } from "../../shared/auth/AuthGate";
 import { blockedShiftMessage, registerBranchWarning } from "./registerBranch";
 import { parseOpeningCash } from "./openingCash";
+import { cashDifference, parseCountedCash } from "./cashCount";
 import { loadAccounts } from "../customers/api";
 import { exceedsLimit, filterAccounts } from "../customers/balance";
 import type { CustomerAccount } from "../customers/types";
@@ -646,13 +647,16 @@ function CloseShiftDialog({ shift, onCancel, onClosed }: { shift: CurrentShift; 
   const [summary, setSummary] = useState<ShiftSummary | null>(null);
   const [result, setResult] = useState<CloseResult | null>(null);
   const [busy, setBusy] = useState(false);
+  const [countedText, setCountedText] = useState("");
+  const counted = parseCountedCash(countedText);
 
   useEffect(() => { void shiftSummary(shift).then(setSummary); }, [shift]);
 
   async function confirm() {
+    if (counted === undefined) return;
     setBusy(true);
     try {
-      const outcome = await closeShift(shift.ownerUserId ?? "");
+      const outcome = await closeShift(shift.ownerUserId ?? "", counted);
       setResult(outcome);
       setSummary(outcome.summary);
     } catch (err) {
@@ -670,7 +674,7 @@ function CloseShiftDialog({ shift, onCancel, onClosed }: { shift: CurrentShift; 
         ? <Button onClick={onClosed}>Listo</Button>
         : <>
             <Button variant="fantasma" onClick={onCancel}>Seguir vendiendo</Button>
-            <Button icon="lock" onClick={() => void confirm()} loading={busy} disabled={!shown}>Cerrar turno</Button>
+            <Button icon="lock" onClick={() => void confirm()} loading={busy} disabled={!shown || counted === undefined}>Cerrar turno</Button>
           </>}>
       {result?.closed && (
         <Message tone="exito">
@@ -696,6 +700,21 @@ function CloseShiftDialog({ shift, onCancel, onClosed }: { shift: CurrentShift; 
           <span className="cifra">{formatMoney(shift.initialBalance + shown.byMethod.cash.total)}</span>
         </p>
       )}
+      {shown && !result?.closed && (
+        <TextField label="Efectivo contado (opcional)" inputMode="decimal" numeric placeholder="Lo que hay en la caja"
+          help="Contá los billetes y monedas antes de cerrar. Queda guardado junto al esperado."
+          value={countedText} onChange={(e) => setCountedText(e.target.value)}
+          error={counted === undefined ? "Escribí el importe en pesos, sin puntos de miles." : undefined} />
+      )}
+      {shown && (() => {
+        const expected = result?.closed ? result.expectedCash : shift.initialBalance + shown.byMethod.cash.total;
+        const value = result?.closed ? result.countedCash : counted;
+        if (value === null || value === undefined) return null;
+        const diff = cashDifference(expected, value);
+        return diff.kind === "coincide"
+          ? <Message tone="exito">El efectivo contado coincide con el esperado.</Message>
+          : <Message tone="aviso">{diff.kind === "falta" ? "Faltan" : "Sobran"} {formatMoney(diff.amount)} respecto del efectivo esperado.</Message>;
+      })()}
       {result && !result.closed && <Message tone="error">{result.reason}</Message>}
     </Modal>
   );
