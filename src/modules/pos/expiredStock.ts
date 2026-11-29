@@ -54,8 +54,8 @@ export function localToday(now: Date = new Date()): string {
 }
 
 /**
- * Lotes vencidos de lo que está en el ticket. No filtra por `status`: «closed» es el envase
- * sin abrir (lo normal en la góndola), no un lote dado de baja; lo agotado sale por cantidad. Sin conexión o si la consulta falla devuelve un
+ * Lotes vencidos de lo que está en el ticket. No filtra por `status`: la venta descuenta de
+ * cualquier lote con cantidad, así que el aviso mira lo mismo; lo agotado sale por cantidad. Sin conexión o si la consulta falla devuelve un
  * mapa vacío: el aviso es una ayuda, no frena la venta.
  */
 export async function loadExpiredStock(
