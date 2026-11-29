@@ -22,4 +22,10 @@ describe("RF-37: anular una venta pide confirmación", () => {
     expect(html).toMatch(/boton boton--fantasma"[^>]*>Cancelar/);
     expect(html).toMatch(/boton boton--peligro boton--confirmar"[^>]*>Anular venta/);
   });
+
+  it("con factura emitida avisa que la factura no se anula sola", () => {
+    expect(html).not.toContain("nota de crédito");
+    const facturada = renderToStaticMarkup(<VoidSaleDialog sale={sale} busy={false} invoiced onCancel={() => {}} onConfirm={() => {}} />);
+    expect(facturada).toContain("hace falta una nota de crédito");
+  });
 });

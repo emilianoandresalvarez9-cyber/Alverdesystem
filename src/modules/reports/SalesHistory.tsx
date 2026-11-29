@@ -17,7 +17,7 @@ const methodLabel = (method: string) => PAYMENT_LABELS[method as PaymentMethod] 
  * con la consecuencia escrita. La base devuelve el stock y revierte el fiado (trigger
  * sale_void_return_stock) y sólo la administradora puede anular.
  */
-export function SalesHistory() {
+export function SalesHistory({ onVoided }: { onVoided?: () => void } = {}) {
   const [sales, setSales] = useState<SaleRow[]>([]);
   const [error, setError] = useState("");
   const [toVoid, setToVoid] = useState<SaleRow | null>(null);
@@ -25,7 +25,7 @@ export function SalesHistory() {
   // RF-70: ventas de la sucursal elegida, o de todas.
   const { filterId } = useBranch();
 
-  const loadSales = async () => {
+  const loadSales = async (isStale: () => boolean = () => false) => {
     let query = getSupabase()
       .from("sales")
       .select("id, local_id, occurred_at, total_amount, status, payment_method")
@@ -33,28 +33,45 @@ export function SalesHistory() {
       .limit(50);
     if (filterId) query = query.eq("branch_id", filterId);
     const { data, error: err } = await query;
+    // Al cambiar rápido de sucursal, la respuesta vieja no pisa a la nueva.
+    if (isStale()) return;
     if (err) setError(err.message);
     else setSales(data || []);
   };
 
   useEffect(() => {
-    void loadSales();
+    let stale = false;
+    void loadSales(() => stale);
+    return () => { stale = true; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [filterId]);
 
   const voidSale = async () => {
     if (!toVoid) return;
     setBusy(true);
-    const { error: err } = await getSupabase().from("sales").update({ status: "voided" }).eq("id", toVoid.id);
+    const { data, error: err } = await getSupabase().from("sales").update({ status: "voided" }).eq("id", toVoid.id).select("id");
     setBusy(false);
-    if (err) {
-      setError(err.message);
-    } else {
+    // D-05: si no cambió ninguna fila (ya estaba anulada, o sin permiso) no es un éxito.
+    if (err) setError(err.message);
+    else if (!data || data.length === 0) setError("No se anuló la venta: ya estaba anulada o tu usuario no puede anularla. Recargá la página.");
+    else {
       setError("");
+      onVoided?.();
     }
     setToVoid(null);
     await loadSales();
   };
+
+  // Una venta con factura emitida (CAE) no se anula en ARCA al anularla acá: se avisa.
+  const [invoiced, setInvoiced] = useState(false);
+  useEffect(() => {
+    setInvoiced(false);
+    if (!toVoid) return;
+    let stale = false;
+    void getSupabase().from("invoices").select("status").eq("sale_id", toVoid.id).maybeSingle()
+      .then(({ data }) => { if (!stale) setInvoiced(data?.status === "authorized"); });
+    return () => { stale = true; };
+  }, [toVoid]);
 
   return (
     <section className="carta carta--sin-relleno" aria-labelledby="ultimas-ventas">
@@ -90,14 +107,14 @@ export function SalesHistory() {
         </div>
       )}
 
-      {toVoid && <VoidSaleDialog sale={toVoid} busy={busy} onCancel={() => setToVoid(null)} onConfirm={() => void voidSale()} />}
+      {toVoid && <VoidSaleDialog sale={toVoid} busy={busy} invoiced={invoiced} onCancel={() => setToVoid(null)} onConfirm={() => void voidSale()} />}
     </section>
   );
 }
 
 /** Confirmación de Anular: la pregunta en el título, la consecuencia escrita y la acción en peligro relleno. */
-export function VoidSaleDialog({ sale, busy, onCancel, onConfirm }: {
-  sale: SaleRow; busy: boolean; onCancel: () => void; onConfirm: () => void;
+export function VoidSaleDialog({ sale, busy, invoiced = false, onCancel, onConfirm }: {
+  sale: SaleRow; busy: boolean; invoiced?: boolean; onCancel: () => void; onConfirm: () => void;
 }) {
   return (
     <Modal open title={`¿Anular la venta ${saleCode(sale)}?`} onClose={onCancel}
@@ -107,6 +124,7 @@ export function VoidSaleDialog({ sale, busy, onCancel, onConfirm }: {
         <Button variant="peligro" confirmar loading={busy} onClick={onConfirm}>Anular venta</Button>
       </>}>
       <Message tone="error">Anular una venta no se puede deshacer. El stock vuelve a los lotes y, si fue fiada, se descuenta de la cuenta del cliente.</Message>
+      {invoiced && <Message tone="aviso">Esta venta tiene factura emitida en ARCA. Anularla acá no anula la factura: hace falta una nota de crédito.</Message>}
     </Modal>
   );
 }

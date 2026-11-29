@@ -15,7 +15,8 @@ export const ENTITY_LABELS: Record<string, string> = {
   customers: "Cliente",
   sales: "Venta",
   cash_shifts: "Turno de caja",
-  profiles: "Usuario"
+  profiles: "Usuario",
+  fiscal_settings: "Datos fiscales"
 };
 
 export const FIELD_LABELS: Record<string, string> = {
@@ -40,6 +41,12 @@ export const FIELD_LABELS: Record<string, string> = {
   payment_method: "Medio de pago",
   initial_balance: "Monto inicial",
   final_balance: "Efectivo esperado",
+  counted_cash: "Efectivo contado",
+  cuit: "CUIT",
+  tax_condition: "Condición fiscal",
+  point_of_sale: "Punto de venta",
+  environment: "Entorno de ARCA",
+  enabled: "Factura",
   opened_at: "Apertura",
   closed_at: "Cierre",
   register_id: "Caja",
@@ -51,7 +58,7 @@ export const FIELD_LABELS: Record<string, string> = {
 /** Estados de venta y de turno tal como los guarda la base; concuerdan con «Estado». */
 const STATUS_LABELS: Record<string, string> = { open: "Abierto", closed: "Cerrado", voided: "Anulado" };
 
-const MONEY_FIELDS = new Set(["sale_price", "credit_limit", "total_amount", "initial_balance", "final_balance"]);
+const MONEY_FIELDS = new Set(["sale_price", "credit_limit", "total_amount", "initial_balance", "final_balance", "counted_cash"]);
 const DATE_FIELDS = new Set(["archived_at", "opened_at", "closed_at"]);
 const ROLE_LABELS: Record<string, string> = { administrator: "Administración", employee: "Empleado" };
 

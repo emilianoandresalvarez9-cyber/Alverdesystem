@@ -3,6 +3,7 @@ import { getSupabase } from "../../shared/supabase/client";
 import { Badge, Button, EmptyState, Message, Modal, TextField } from "../../shared/ui";
 import { formatMoney } from "../pos/money";
 import { pricePerKiloFromGram, validatePricePerKilo } from "../catalog/scalePricing";
+import { parseAmount } from "../../shared/format/amount";
 
 type Row = {
   id: string;
@@ -79,7 +80,7 @@ function ScaleRow({ row, onSaved }: { row: Row; onSaved: () => Promise<void> }) 
   const fixedSize = row.base_quantity !== 1;
 
   async function save(enable: boolean, convert = false) {
-    const pricePerKg = Number(price.replace(/\./g, "").replace(",", "."));
+    const pricePerKg = parseAmount(price) ?? Number.NaN;
     if (enable) {
       const invalid = validatePricePerKilo(pricePerKg);
       if (invalid) return setMessage({ tone: "error", text: invalid });
