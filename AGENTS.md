@@ -74,3 +74,13 @@ Una tarea está terminada solo si se cumplen **todas**:
   #131/#134 no se aplicaron a producción. No ejecutar `db push` antes de revisar el orden y el
   contenido de las migraciones que se integren.
 
+### 2026-11-28 23:20 ART (29/11 02:20 UTC) — Claude
+
+- El 27/11 se aplicaron en producción, por SQL y registrándolas a mano en
+  `supabase_migrations.schema_migrations`, las migraciones `20261022180000`, `20261022190000`
+  (#131, #134), `20261127120000` (#135) y `20261127130000` (#136). La nota anterior, que dice que las
+  de #131/#134 no estaban aplicadas, quedó vieja.
+- Las dos migraciones de #133 (`20261022174856`, `20261022174912`) tienen fecha anterior a otras ya
+  aplicadas. Son independientes de ellas, pero `db push` las va a marcar como fuera de orden.
+- El pgTAP de #133 se adaptó a que las cuentas nuevas nacen inactivas (#135).
+
