@@ -26,6 +26,8 @@
   --sitio-hoja: #2f7d3b;
   --sitio-hoja-clara: #63b84a;
   --sitio-tierra: #6b4a2e;
+  --sitio-tierra-sombra: #4f3520;
+  --sitio-tierra-luz: #a07a55;
   --sitio-naranja: #f28c28;
   --sitio-pulpa: #ffc15e;
   --sitio-crema: #fbfaf1;
@@ -35,7 +37,8 @@
   --sitio-vitrina: #f3f9d9;
   --sitio-linea-dibujo: #17352233;
   --sitio-linea-pie: #e1ff8233;
-  --sitio-vena: #f4ffd0b3;
+  --sitio-vena: #f4ffd0cc;
+  --sitio-sombra-contacto: #17352259;
   --sitio-sombra-producto: #17352240;
   --sitio-vidrio: #ffffff8c;
   --sitio-brillo: #ffffffb3;
@@ -68,6 +71,7 @@
   --sitio-vitrina: #1b3324;
   --sitio-linea-dibujo: #e1ff8240;
   --sitio-sombra-producto: #00000073;
+  --sitio-sombra-contacto: #00000080;
   --sitio-pie-suave: #9fb09a;
   --sitio-destello: #e1ff8259;
   --sitio-sombra-panel: 0 30px 60px -40px #00000099;
@@ -87,13 +91,17 @@
 .sitio__subtitulo { margin: 0; font: 500 clamp(30px, 3.8vw, 48px)/1.05 var(--sitio-titulos); font-variation-settings: var(--sitio-suave); letter-spacing: -0.025em; }
 
 /* ---------- Brote de la marca ---------- */
-.brote { flex: none; overflow: visible; }
+.brote { flex: none; overflow: visible; shape-rendering: geometricPrecision; }
 .brote__tierra { fill: var(--sitio-tierra); }
-.brote__tallo { stroke: var(--sitio-hoja); }
-.brote__hoja--menor { fill: var(--sitio-hoja); }
-.brote__hoja--mayor { fill: var(--sitio-hoja-clara); }
-.brote__vena { stroke: var(--sitio-vena); }
-.sitio__marca:hover .brote__hoja, .sitio__marca:hover .brote__vena { animation: sitio-saludo 700ms var(--mov-curva); transform-origin: 32px 30px; transform-box: view-box; }
+.brote__tierra-sombra { fill: var(--sitio-tierra-sombra); }
+.brote__piedra { fill: var(--sitio-tierra-luz); }
+.brote__tallo { fill: var(--sitio-hoja); }
+.brote__luz { fill: var(--sitio-hoja-clara); }
+.brote__sombra { fill: var(--sitio-hoja); }
+.brote__vena { fill: none; stroke: var(--sitio-vena); stroke-width: 0.9; stroke-linecap: round; }
+.brote__vena--central { stroke-width: 1.5; }
+.brote__hoja { transform-box: view-box; transform-origin: 48px 48px; }
+.sitio__marca:hover .brote__hoja { animation: sitio-saludo 700ms var(--mov-curva); }
 
 /* ---------- Portada a pantalla completa ---------- */
 .sitio__entrada { position: relative; display: flex; flex-direction: column; min-height: 100vh; min-height: 100dvh; background: var(--sitio-panel); color: var(--sitio-panel-tinta); overflow: hidden; }
@@ -124,13 +132,42 @@
   --tx: var(--x); --ty: var(--y); --w: var(--ancho);
   --espera: calc(var(--salida, 250ms) + var(--orden) * 70ms);
   position: absolute; left: 50%; top: 50%; width: max(var(--w), 64px); margin: 0;
+  container-type: inline-size;
   translate: -50% -50%;
   transform: translate(var(--tx), var(--ty)) rotate(var(--giro));
   animation: sitio-estalla 1200ms cubic-bezier(0.16, 1.15, 0.3, 1) var(--espera) backwards;
 }
 .portada--con-brote .estallido { --salida: 650ms; }
-.estallido__foto { display: block; width: 100%; height: auto; filter: drop-shadow(0 18px 22px var(--sitio-sombra-producto)); animation: sitio-deriva 6s ease-in-out calc(var(--orden) * -900ms) infinite alternate; }
-.estallido:nth-child(even) .estallido__foto { animation-duration: 7.5s; }
+
+/* Paralaje: lo que está más cerca (--fondo alto) se corre más con el puntero. */
+.estallido__mueve {
+  position: relative; display: block; perspective: 700px;
+  translate: calc(var(--px, 0) * var(--fondo) * -1px) calc(var(--py, 0) * var(--fondo) * -0.7px);
+  transition: translate 500ms cubic-bezier(0.2, 0.7, 0.2, 1);
+  animation: sitio-deriva 6s ease-in-out calc(var(--orden) * -900ms) infinite alternate;
+}
+.estallido:nth-child(even) .estallido__mueve { animation-duration: 7.5s; }
+
+/* Sombra de apoyo: una mancha blanda debajo, que separa el producto del fondo. */
+.estallido__apoyo { position: absolute; left: 6%; right: 6%; bottom: -9%; height: 16%; border-radius: 50%; background: var(--sitio-sombra-producto); filter: blur(14px); transform: translateY(40%) scaleX(1.05); }
+
+/* Envases sueltos (botella, pote, barras): la foto con sombra propia y una inclinación leve. */
+.estallido__envase { position: relative; display: block; transform: rotateY(calc(var(--px, 0) * 9deg)) rotateX(calc(var(--py, 0) * -6deg)); transition: transform 400ms cubic-bezier(0.2, 0.7, 0.2, 1); }
+.estallido__foto { display: block; width: 100%; height: auto; filter: drop-shadow(0 3px 3px var(--sitio-sombra-contacto)) drop-shadow(0 16px 18px var(--sitio-sombra-producto)); }
+.estallido--plano .estallido__envase { transform: rotateY(calc(-18deg + var(--px, 0) * 16deg)) rotateX(calc(10deg + var(--py, 0) * -10deg)); }
+/* Caja: prisma en 3D. El frente es la foto; los costados y la tapa salen del color de su borde. */
+.caja { display: block; transform-style: preserve-3d; animation: sitio-vaiven 9s ease-in-out calc(var(--orden) * -1.3s) infinite alternate; }
+.caja__cuerpo {
+  --d: calc(100cqw * var(--prof));
+  position: relative; display: block; transform-style: preserve-3d;
+  transform: rotateY(calc(var(--guinada) + var(--px, 0) * 14deg)) rotateX(calc(7deg + var(--py, 0) * -8deg));
+  transition: transform 400ms cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+.caja__frente { position: relative; display: block; width: 100%; height: auto; transform: translateZ(calc(var(--d) / 2)); }
+.caja__lado { position: absolute; top: var(--hombro); bottom: 0; width: var(--d); background-size: 100% 100%; }
+.caja__lado--der { left: 100%; transform-origin: 0 50%; transform: translateZ(calc(var(--d) / 2)) rotateY(90deg); filter: brightness(0.8); }
+.caja__lado--izq { right: 100%; transform-origin: 100% 50%; transform: translateZ(calc(var(--d) / 2)) rotateY(-90deg); filter: brightness(0.86); }
+.caja__tapa { position: absolute; left: 0; width: 100%; height: var(--d); bottom: calc(100% - var(--hombro)); background: var(--tapa); transform-origin: 50% 100%; transform: translateZ(calc(var(--d) / 2)) rotateX(90deg); }
 
 /* ---------- Lista ---------- */
 .sitio__estado { display: inline-flex; align-items: center; gap: var(--esp-s); margin: 0; font: 500 var(--texto-s)/20px var(--fuente); color: var(--color-tinta-suave); }
@@ -205,7 +242,8 @@
 /* ---------- Movimiento ---------- */
 @keyframes sitio-saludo { 40% { rotate: -9deg; } 70% { rotate: 6deg; } }
 @keyframes sitio-estalla { from { opacity: 0; transform: translate(0, 0) scale(0.1) rotate(0deg); } 25% { opacity: 1; } }
-@keyframes sitio-deriva { from { translate: 0 -6px; rotate: -1.5deg; } to { translate: 0 8px; rotate: 1.5deg; } }
+@keyframes sitio-deriva { from { transform: translateY(-6px) rotate(-1.5deg); } to { transform: translateY(8px) rotate(1.5deg); } }
+@keyframes sitio-vaiven { from { transform: rotateY(-7deg); } to { transform: rotateY(7deg); } }
 @keyframes sitio-brota { from { opacity: 0; transform: scale(0); } }
 @keyframes sitio-entra { from { opacity: 0; translate: 0 26px; } to { opacity: 1; translate: 0 0; } }
 @keyframes sitio-respira { from { translate: 0 2px; } to { translate: 0 -4px; } }

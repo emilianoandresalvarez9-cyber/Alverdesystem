@@ -44,7 +44,7 @@ export function PublicPricesPage() {
         <header className="sitio__cabecera">
           <div className="sitio__ancho sitio__barra">
             <a className="sitio__marca" href="/precios.html" aria-label="Alverde, dietética natural">
-              <SproutMark size={36} />
+              <SproutMark size={44} />
               <span className="sitio__nombre">alverde</span>
             </a>
             <ThemeToggle />
@@ -205,7 +205,7 @@ export function PublicPricesPage() {
       <footer className="sitio__pie">
         <div className="sitio__ancho sitio__pie-fila">
           <div className="sitio__marca">
-            <SproutMark size={28} />
+            <SproutMark size={36} />
             <span className="sitio__nombre">alverde</span>
           </div>
           <p>
