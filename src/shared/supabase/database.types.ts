@@ -122,6 +122,7 @@ export type Database = {
           final_balance: number | null
           status: string
           user_id: string
+          counted_cash: number | null
           created_at: string
         }
         Insert: {
@@ -133,6 +134,7 @@ export type Database = {
           final_balance?: number | null
           status?: string
           user_id: string
+          counted_cash?: number | null
           created_at?: string
         }
         Update: {
@@ -144,6 +146,7 @@ export type Database = {
           final_balance?: number | null
           status?: string
           user_id?: string
+          counted_cash?: number | null
           created_at?: string
         }
         Relationships: [

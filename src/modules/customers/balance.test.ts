@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { QueuedOperation } from "../../shared/offline/types";
-import { exceedsLimit, filterAccounts, movementDelta, pendingDeltas, withPending } from "./balance";
+import { exceedsLimit, filterAccounts, movementDelta, pendingDeltas, withPending, movementNote } from "./balance";
 import type { CustomerAccount } from "./types";
 
 const account = (over: Partial<CustomerAccount>): CustomerAccount => ({
@@ -42,5 +42,20 @@ describe("tope y buscador (RF-45, RF-47)", () => {
     expect(filterAccounts(list, "gomez").map((a) => a.id)).toEqual(["c1"]);
     expect(filterAccounts(list, "5555").map((a) => a.id)).toEqual(["c1"]);
     expect(filterAccounts(list, "")).toHaveLength(2);
+  });
+});
+
+describe("movementNote", () => {
+  it("muestra el código corto de la venta anulada, como en Reportes", () => {
+    expect(movementNote("Anulación de venta 1f195497-dfa3-4db2-8d4f-fd3b317ba55c", true)).toBe("Anulación de venta 1f195497");
+  });
+
+  it("sin nota dice de dónde vino el movimiento", () => {
+    expect(movementNote(null, true)).toBe("Venta");
+    expect(movementNote(null, false)).toBe("—");
+  });
+
+  it("una nota escrita a mano queda igual", () => {
+    expect(movementNote("Pagó parte en efectivo", false)).toBe("Pagó parte en efectivo");
   });
 });

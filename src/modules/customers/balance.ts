@@ -78,3 +78,13 @@ export function filterAccounts(accounts: CustomerAccount[], text: string): Custo
 function normalize(value: string): string {
   return value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
 }
+
+/**
+ * La nota de un movimiento, para leer. La base anota las anulaciones con el identificador
+ * completo de la venta («Anulación de venta 1f195497-dfa3-…»): se muestra el código corto, el
+ * mismo que figura en Reportes.
+ */
+export function movementNote(note: string | null, fromSale: boolean): string {
+  if (!note) return fromSale ? "Venta" : "—";
+  return note.replace(/\b([0-9a-f]{8})-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b/gi, "$1");
+}

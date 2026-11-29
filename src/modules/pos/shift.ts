@@ -139,15 +139,16 @@ export async function shiftSummary(shift: CurrentShift): Promise<ShiftSummary> {
 }
 
 export type CloseResult =
-  | { closed: true; summary: ShiftSummary; expectedCash: number; backupError?: string }
+  | { closed: true; summary: ShiftSummary; expectedCash: number; countedCash: number | null; backupError?: string }
   | { closed: false; summary: ShiftSummary; reason: string };
 
 /**
- * Cierre de caja (RF-32, RF-41): envía la cola, calcula totales por medio de pago, cierra el
+ * Cierre de caja (RF-32, RF-41): envía la cola, calcula totales por medio de pago, guarda el
+ * efectivo contado si se cargó, cierra el
  * turno en la nube y descarga el respaldo. Sin conexión no se cierra: las ventas siguen a salvo
  * en el dispositivo y el turno queda abierto hasta poder enviarlas.
  */
-export async function closeShift(userId: string): Promise<CloseResult> {
+export async function closeShift(userId: string, countedCash: number | null = null): Promise<CloseResult> {
   const shift = await currentShift(userId);
   if (!shift) throw new Error("No hay un turno abierto en este equipo.");
 
@@ -190,7 +191,7 @@ export async function closeShift(userId: string): Promise<CloseResult> {
   const localExpected = shift.initialBalance + summary.byMethod.cash.total;
   const { data: closedRow, error } = await getSupabase()
     .from("cash_shifts")
-    .update({ status: "closed", closed_at: new Date().toISOString(), final_balance: localExpected })
+    .update({ status: "closed", closed_at: new Date().toISOString(), final_balance: localExpected, counted_cash: countedCash })
     .eq("id", shift.id)
     .select("final_balance")
     .maybeSingle();
@@ -207,5 +208,5 @@ export async function closeShift(userId: string): Promise<CloseResult> {
   }
 
   await writeSetting(shiftKey(userId), undefined);
-  return { closed: true, summary, expectedCash, ...(backupError ? { backupError } : {}) };
+  return { closed: true, summary, expectedCash, countedCash, ...(backupError ? { backupError } : {}) };
 }

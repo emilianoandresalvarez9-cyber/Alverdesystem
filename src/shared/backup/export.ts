@@ -99,15 +99,36 @@ export async function generateFullBackup(): Promise<BackupData> {
  * BOM, cada fila caía en una sola celda y «Almacén» se veía «AlmacÃ©n». Mismo formato que
  * `src/shared/export/excel.ts`.
  */
+/** «2026-11-29T05:05:59.284+00:00» → «2026-11-29 02:05:59», en la hora del equipo. */
+const TIMESTAMP = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d+)?)?(Z|[+-]\d{2}:?\d{2})$/;
+export function localTimestamp(text: string): string {
+  if (!TIMESTAMP.test(text)) return text;
+  const date = new Date(text);
+  if (Number.isNaN(date.getTime())) return text;
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())} ${pad(date.getHours())}:${pad(date.getMinutes())}:${pad(date.getSeconds())}`;
+}
+
+/** Columnas de códigos: Excel las convierte en número y pierde los ceros o las muestra como 7,79E+12. */
+const CODE_COLUMN = /barcode|_code$/;
+
+/**
+ * CSV para Excel en español (RF-43, C-02): punto y coma, CRLF y BOM. Las fechas van en la hora
+ * del equipo (la base las guarda en UTC) y los códigos como texto (="0779…"). Es para mirar o
+ * imprimir: para recuperar datos se usa el respaldo JSON, que no pasa por acá.
+ */
 export function jsonToCSV(data: Record<string, unknown>[]): string {
   if (!data || data.length === 0) return "";
   const headers = Object.keys(data[0] || {});
-  const cell = (value: unknown) => {
+  const quote = (text: string) => `"${text.replace(/"/g, '""')}"`;
+  const cell = (value: unknown, header?: string) => {
     if (value === null || value === undefined) return '""';
-    const text = typeof value === "object" ? JSON.stringify(value) : String(value);
-    return `"${text.replace(/"/g, '""')}"`;
+    if (typeof value === "object") return quote(JSON.stringify(value));
+    const text = String(value);
+    if (header && CODE_COLUMN.test(header) && text !== "") return quote(`="${text}"`);
+    return quote(typeof value === "string" ? localTimestamp(text) : text);
   };
-  const lines = [headers.map(cell).join(";"), ...data.map((row) => headers.map((header) => cell(row[header])).join(";"))];
+  const lines = [headers.map((header) => cell(header)).join(";"), ...data.map((row) => headers.map((header) => cell(row[header], header)).join(";"))];
   return "\uFEFF" + lines.join("\r\n");
 }
 

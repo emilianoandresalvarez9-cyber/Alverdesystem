@@ -73,7 +73,7 @@ export function BranchPricesPanel({ presentations }: { presentations: Presentati
         if (err) throw new Error(err.message);
         changes++;
       }
-      setSaved(changes ? `Se guardaron ${changes} precio${changes === 1 ? "" : "s"} por sucursal.` : "No había cambios.");
+      setSaved(changes === 1 ? "Se guardó 1 precio por sucursal." : changes ? `Se guardaron ${changes} precios por sucursal.` : "No había cambios.");
       await load();
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
