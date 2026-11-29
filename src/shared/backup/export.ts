@@ -45,6 +45,8 @@ export const TABLES_TO_BACKUP = [
   "cash_shifts",
   "sales",
   "sale_items",
+  "fiscal_settings",
+  "invoices",
   "missing_items",
   "audit_history",
   "offline_operations"

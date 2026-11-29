@@ -276,6 +276,101 @@ export type Database = {
         }
         Relationships: []
       }
+      fiscal_settings: {
+        Row: {
+          id: string
+          branch_id: string
+          enabled: boolean
+          cuit: string | null
+          tax_condition: string
+          point_of_sale: number | null
+          environment: string
+          updated_at: string
+        }
+        Insert: {
+          id?: string
+          branch_id: string
+          enabled?: boolean
+          cuit?: string | null
+          tax_condition?: string
+          point_of_sale?: number | null
+          environment?: string
+          updated_at?: string
+        }
+        Update: {
+          id?: string
+          branch_id?: string
+          enabled?: boolean
+          cuit?: string | null
+          tax_condition?: string
+          point_of_sale?: number | null
+          environment?: string
+          updated_at?: string
+        }
+        Relationships: [
+          { foreignKeyName: "fiscal_settings_branch_id_fkey"; columns: ["branch_id"]; isOneToOne: true; referencedRelation: "branches"; referencedColumns: ["id"] }
+        ]
+      }
+      invoices: {
+        Row: {
+          id: string
+          sale_id: string
+          branch_id: string
+          status: string
+          environment: string
+          voucher_type: number
+          point_of_sale: number
+          voucher_number: number | null
+          total_amount: number
+          cae: string | null
+          cae_due_date: string | null
+          attempts: number
+          last_error: string | null
+          authorized_at: string | null
+          created_at: string
+          updated_at: string
+        }
+        Insert: {
+          id?: string
+          sale_id: string
+          branch_id: string
+          status?: string
+          environment: string
+          voucher_type: number
+          point_of_sale: number
+          voucher_number?: number | null
+          total_amount: number
+          cae?: string | null
+          cae_due_date?: string | null
+          attempts?: number
+          last_error?: string | null
+          authorized_at?: string | null
+          created_at?: string
+          updated_at?: string
+        }
+        Update: {
+          id?: string
+          sale_id?: string
+          branch_id?: string
+          status?: string
+          environment?: string
+          voucher_type?: number
+          point_of_sale?: number
+          voucher_number?: number | null
+          total_amount?: number
+          cae?: string | null
+          cae_due_date?: string | null
+          attempts?: number
+          last_error?: string | null
+          authorized_at?: string | null
+          created_at?: string
+          updated_at?: string
+        }
+        Relationships: [
+          { foreignKeyName: "invoices_branch_id_fkey"; columns: ["branch_id"]; isOneToOne: false; referencedRelation: "branches"; referencedColumns: ["id"] },
+          { foreignKeyName: "invoices_sale_id_fkey"; columns: ["sale_id"]; isOneToOne: true; referencedRelation: "sales"; referencedColumns: ["id"] }
+        ]
+      }
       labels: {
         Row: {
           id: string
@@ -1308,6 +1403,12 @@ export type Database = {
           p_branch_id: string
         }
         Returns: string
+      }
+      retry_invoice: {
+        Args: {
+          p_invoice_id: string
+        }
+        Returns: undefined
       }
       save_supplier_product_cost: {
         Args: {

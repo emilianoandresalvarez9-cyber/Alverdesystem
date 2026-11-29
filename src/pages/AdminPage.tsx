@@ -21,6 +21,7 @@ import {
 } from "../modules/admin/adminSections";
 import { ShowcaseManager } from "../modules/admin/ShowcaseManager";
 import "../styles/admin.css";
+import { InvoicingManager } from "../modules/invoicing/InvoicingManager";
 
 type ViewTransitionDocument = Document & { startViewTransition?: (update: () => void) => unknown };
 
@@ -110,6 +111,7 @@ function AdminSectionView({ section }: { section: AdminSectionId }): ReactNode {
     case "balanza": return <ScalePresentations />;
     case "vitrinas": return <ShowcaseManager />;
     case "sucursales": return <BranchesManager />;
+    case "facturacion": return <InvoicingManager />;
     case "trazabilidad": return <AuditHistoryPage />;
     case "codigos": return <BarcodeDashboard />;
     case "configuracion": return (

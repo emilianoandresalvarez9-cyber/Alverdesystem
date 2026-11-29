@@ -2,10 +2,10 @@ import { describe, expect, it } from "vitest";
 import { ADMIN_GROUPS, ADMIN_SECTIONS, sectionFromHash, sectionLabel } from "./adminSections";
 
 describe("Administración en cinco grupos (sistema de diseño)", () => {
-  it("las 13 pestañas de antes, Márgenes y Vitrinas, cada una una sola vez", () => {
+  it("las 13 pestañas de antes, Márgenes, Vitrinas y Facturación, cada una una sola vez", () => {
     const ids = ADMIN_SECTIONS.map((s) => s.id);
-    expect(ids).toHaveLength(15);
-    expect(new Set(ids).size).toBe(15);
+    expect(ids).toHaveLength(16);
+    expect(new Set(ids).size).toBe(16);
     expect(ADMIN_GROUPS.map((g) => g.label)).toEqual(["Ventas", "Mercadería", "Productos y precios", "Negocio", "Sistema"]);
   });
 
