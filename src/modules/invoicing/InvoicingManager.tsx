@@ -22,16 +22,16 @@ type InvoiceRow = {
 };
 
 /**
- * Facturación electrónica ARCA, etapa 1: los datos fiscales de cada sucursal y las facturas que
- * van dejando las ventas. Todavía no hay conexión con ARCA: las facturas quedan pendientes hasta
- * la etapa 2 (docs/decisiones/facturacion-arca.md).
+ * Facturación electrónica ARCA: los datos fiscales de cada sucursal y las facturas que van dejando
+ * las ventas. Las emite la función de servidor arca-facturar (supabase/functions), que necesita el
+ * certificado de ARCA cargado como secreto (docs/decisiones/facturacion-arca.md).
  */
 export function InvoicingManager() {
   return (
     <div className="pila">
       <Message tone="aviso">
-        La conexión con ARCA todavía no está hecha. Si activás la facturación, cada venta deja su factura pendiente y se
-        emitirá cuando se conecte. Mientras tanto, seguí facturando como hasta ahora.
+        Falta cargar el certificado de ARCA en el servidor. Hasta entonces, si activás la facturación, cada venta deja
+        su factura pendiente y no se emite: seguí facturando como hasta ahora.
       </Message>
       <FiscalSettingsCard />
       <InvoicesList />
@@ -141,6 +141,22 @@ function InvoicesList() {
 
   useEffect(() => { void load(); }, [load]);
 
+  const [running, setRunning] = useState(false);
+  const hasPending = (rows ?? []).some((row) => row.status === "pending");
+
+  /** Llama a la función de servidor sin esperar al cron (por ejemplo, para probar en homologación). */
+  async function emitNow() {
+    setSaved("");
+    setError("");
+    setRunning(true);
+    const { data, error: err } = await getSupabase().functions.invoke<{ authorized?: number; rejected?: number; retried?: number; skipped?: string }>("arca-facturar");
+    setRunning(false);
+    if (err) setError(`No se pudo hablar con la función de facturación: ${err.message}`);
+    else if (data?.skipped) setSaved("Ya hay una emisión en curso. Probá de nuevo en un minuto.");
+    else setSaved(`Emitidas: ${data?.authorized ?? 0}. Rechazadas: ${data?.rejected ?? 0}. Para reintentar: ${data?.retried ?? 0}.`);
+    await load();
+  }
+
   async function retry(row: InvoiceRow) {
     setSaved("");
     const { error: err } = await getSupabase().rpc("retry_invoice", { p_invoice_id: row.id });
@@ -151,7 +167,10 @@ function InvoicesList() {
 
   return (
     <section className="carta carta--sin-relleno" aria-labelledby="ultimas-facturas">
-      <div className="carta__cabecera"><h3 className="titulo-seccion" id="ultimas-facturas">Últimas facturas</h3></div>
+      <div className="carta__cabecera">
+        <h3 className="titulo-seccion" id="ultimas-facturas">Últimas facturas</h3>
+        {hasPending && <Button variant="secundario" size="compacto" icon="refresh" loading={running} onClick={() => void emitNow()}>Emitir pendientes ahora</Button>}
+      </div>
       {error && <div className="relleno"><Message tone="error">{error}</Message></div>}
       {saved && <div className="relleno"><Message tone="exito">{saved}</Message></div>}
       {rows === null ? (error ? null : <span className="esqueleto" aria-label="Cargando…" />) : rows.length === 0 ? (

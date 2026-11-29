@@ -4,6 +4,54 @@ export type Json = string | number | boolean | null | { [key: string]: Json | un
 export type Database = {
   public: {
     Tables: {
+      arca_runner: {
+        Row: {
+          id: number
+          holder: string | null
+          locked_until: string
+        }
+        Insert: {
+          id?: number
+          holder?: string | null
+          locked_until?: string
+        }
+        Update: {
+          id?: number
+          holder?: string | null
+          locked_until?: string
+        }
+        Relationships: []
+      }
+      arca_tickets: {
+        Row: {
+          environment: string
+          cuit: string
+          service: string
+          token: string
+          sign: string
+          expires_at: string
+          created_at: string
+        }
+        Insert: {
+          environment: string
+          cuit: string
+          service?: string
+          token: string
+          sign: string
+          expires_at: string
+          created_at?: string
+        }
+        Update: {
+          environment?: string
+          cuit?: string
+          service?: string
+          token?: string
+          sign?: string
+          expires_at?: string
+          created_at?: string
+        }
+        Relationships: []
+      }
       audit_history: {
         Row: {
           id: number
@@ -1170,6 +1218,55 @@ export type Database = {
       apply_offline_operation: {
         Args: {
           p_operation: Json
+        }
+        Returns: boolean
+      }
+      arca_mark_authorized: {
+        Args: {
+          p_invoice_id: string
+          p_number: number
+          p_cae: string
+          p_cae_due: string
+        }
+        Returns: undefined
+      }
+      arca_mark_rejected: {
+        Args: {
+          p_invoice_id: string
+          p_error: string
+        }
+        Returns: undefined
+      }
+      arca_mark_retry: {
+        Args: {
+          p_invoice_id: string
+          p_error: string
+        }
+        Returns: undefined
+      }
+      arca_release_lease: {
+        Args: {
+          p_holder: string
+        }
+        Returns: undefined
+      }
+      arca_release_number: {
+        Args: {
+          p_invoice_id: string
+        }
+        Returns: undefined
+      }
+      arca_reserve_number: {
+        Args: {
+          p_invoice_id: string
+          p_number: number
+        }
+        Returns: boolean
+      }
+      arca_take_lease: {
+        Args: {
+          p_holder: string
+          p_seconds?: number
         }
         Returns: boolean
       }

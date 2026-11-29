@@ -8,7 +8,8 @@ const db = vi.hoisted(() => {
     settings: null as Record<string, unknown> | null,
     upserts: [] as Record<string, unknown>[],
     invoices: [] as Record<string, unknown>[],
-    rpcs: [] as unknown[]
+    rpcs: [] as unknown[],
+    invoked: [] as string[]
   };
   const builder = (table: string) => {
     const b = {
@@ -19,7 +20,11 @@ const db = vi.hoisted(() => {
     };
     return b;
   };
-  return { state, client: { from: builder, rpc: async (...args: unknown[]) => { state.rpcs.push(args); return { error: null }; } } };
+  return { state, client: {
+    from: builder,
+    rpc: async (...args: unknown[]) => { state.rpcs.push(args); return { error: null }; },
+    functions: { invoke: async (name: string) => { state.invoked.push(name); return { data: { authorized: 1, rejected: 0, retried: 0 }, error: null }; } }
+  } };
 });
 
 vi.mock("../../shared/supabase/client", () => ({ getSupabase: () => db.client, SQL_NULL: null }));
@@ -39,6 +44,7 @@ beforeEach(async () => {
   db.state.upserts = [];
   db.state.invoices = [];
   db.state.rpcs = [];
+  db.state.invoked = [];
   container = document.createElement("div");
   document.body.appendChild(container);
   root = createRoot(container);
@@ -113,3 +119,21 @@ describe("Facturación: últimas facturas", () => {
     expect(db.state.rpcs).toEqual([["retry_invoice", { p_invoice_id: "f1" }]]);
   });
 });
+
+describe("Facturación: emitir sin esperar al cron", () => {
+  it("con pendientes, llama a la función de servidor y muestra el resultado", async () => {
+    db.state.invoices = [{ id: "f1", status: "pending", voucher_type: 11, point_of_sale: 3, voucher_number: null, total_amount: 2400, last_error: null, created_at: "2026-11-29T15:00:00Z", environment: "homologacion" }];
+    await render();
+    const button = [...container.querySelectorAll("button")].find((b) => b.textContent?.includes("Emitir pendientes ahora"))!;
+    await act(async () => { button.click(); });
+    await flush();
+    expect(db.state.invoked).toEqual(["arca-facturar"]);
+    expect(container.textContent).toContain("Emitidas: 1. Rechazadas: 0.");
+  });
+
+  it("sin pendientes no ofrece emitir", async () => {
+    await render();
+    expect(container.textContent).not.toContain("Emitir pendientes ahora");
+  });
+});
+

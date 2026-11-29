@@ -44,7 +44,11 @@ describe("copia completa (RF-41)", () => {
     const created = new Set([...sql.matchAll(/create table (?:if not exists )?public\.([a-z_]+)/g)].map((m) => m[1] ?? ""));
     const dropped = new Set([...sql.matchAll(/drop table (?:if exists )?public\.([a-z_]+)/g)].map((m) => m[1] ?? ""));
     const tables = [...created].filter((t) => !dropped.has(t)).sort();
-    const missing = tables.filter((t) => !(TABLES_TO_BACKUP as readonly string[]).includes(t));
+    // Sólo de la función de servidor de facturación: el ticket de ARCA (credencial que vence en
+    // horas) y el turno de la corrida. El navegador no las puede leer y no son datos del negocio.
+    const serverOnly = ["arca_runner", "arca_tickets"];
+    const missing = tables.filter((t) => !(TABLES_TO_BACKUP as readonly string[]).includes(t) && !serverOnly.includes(t));
+    expect(serverOnly.filter((t) => (TABLES_TO_BACKUP as readonly string[]).includes(t)), "el navegador no puede leerlas").toEqual([]);
     expect(missing, `Tablas sin respaldar: ${missing.join(", ")}`).toEqual([]);
   });
 });

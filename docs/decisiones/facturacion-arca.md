@@ -9,7 +9,7 @@ intermedio. El plan completo, con lo que tiene que tramitar el dueño, está en 
 | Etapa | Qué trae | Necesita |
 |---|---|---|
 | 1 | `fiscal_settings`, `invoices`, factura pendiente por venta, sección Administración → Facturación | Nada de ARCA |
-| 2 | Función de servidor `arca-facturar`: WSAA (ticket de acceso) y WSFEv1 (`FECompUltimoAutorizado`, `FECAESolicitar`, `FECompConsultar`) contra homologación | Certificado de homologación y punto de venta de web services |
+| 2 (código listo, sin probar contra ARCA) | Función de servidor `arca-facturar`: WSAA (ticket de acceso) y WSFEv1 (`FECompUltimoAutorizado`, `FECAESolicitar`, `FECompConsultar`) contra homologación | Certificado de homologación y punto de venta de web services |
 | 3 | Comprobante en PDF con el QR de ARCA; nota de crédito al anular una venta facturada | Etapa 2 |
 | 4 | Producción, primero en una sola caja | Certificado de producción |
 | 5 | Contingencia sin internet (CAEA), si hace falta | Etapa 4 |
@@ -26,3 +26,13 @@ intermedio. El plan completo, con lo que tiene que tramitar el dueño, está en 
   corrección es una nota de crédito (etapa 3).
 - El certificado y la clave privada viven sólo como secretos de la función de servidor; nunca en el
   repositorio ni en el navegador.
+
+## Etapa 2: cómo quedó
+
+- `supabase/functions/arca-facturar/`: la corrida está en `run.ts` y se prueba con Vitest contra un
+  ARCA simulado (numeración correlativa, respuesta perdida, número tomado por otro, rechazo, sin
+  certificado). La firma CMS se verifica con OpenSSL en la prueba.
+- Migración `20261129210000_facturacion_servidor.sql`: ticket de WSAA, una corrida a la vez, los
+  cambios de estado como funciones que sólo ejecuta `service_role`, y una factura emitida no cambia.
+- Sólo Factura C. La Factura B necesita la alícuota de IVA de cada producto, que hoy no existe.
+- Falta: certificado de homologación, desplegar la función, programar el cron y probar 50 facturas.
