@@ -567,10 +567,22 @@ function CustomerPicker({ selected, onSelect, saleTotal }: {
       .catch((err: unknown) => setError(err instanceof Error ? err.message : "No se pudieron cargar los clientes."));
   }, []);
 
+  // La barra de Cobrar va pegada abajo y tapaba el buscador, los resultados y el aviso de tope.
+  // Al elegir Fiado, al aparecer clientes y al elegir uno se trae a la vista lo que cambió: la
+  // lista si la hay (el bloque entero puede no entrar en pantalla), si no el bloque. El margen de
+  // desplazamiento de pos.css deja libre el alto de la barra.
+  const matches = !selected && accounts ? filterAccounts(accounts, text).slice(0, 6) : [];
+  const blockRef = useRef<HTMLDivElement>(null);
+  const listRef = useRef<HTMLUListElement>(null);
+  const selectedId = selected?.id ?? null;
+  useEffect(() => {
+    (listRef.current ?? blockRef.current)?.scrollIntoView?.({ block: "nearest" });
+  }, [selectedId, matches.length]);
+
   if (selected) {
     const over = exceedsLimit(selected, saleTotal);
     return (
-      <div className="fiado" role="status">
+      <div className="fiado" role="status" ref={blockRef}>
         <p className="campo__etiqueta">Cliente del fiado</p>
         <div className="fila fila--entre fiado__cliente">
           <span className="fila"><Icon name="person" className="apagada" /><strong className="fuerte">{selected.name}</strong></span>
@@ -583,14 +595,13 @@ function CustomerPicker({ selected, onSelect, saleTotal }: {
     );
   }
 
-  const matches = accounts ? filterAccounts(accounts, text).slice(0, 6) : [];
   return (
-    <div className="fiado">
+    <div className="fiado" ref={blockRef}>
       <TextField label="Cliente del fiado" icon="search" placeholder="Nombre o teléfono" value={text} onChange={(e) => setText(e.target.value)} />
       {error && <Message tone="error">{error}</Message>}
       {text && accounts && matches.length === 0 && <p className="meta">No aparece. Se da de alta en Clientes.</p>}
       {text && matches.length > 0 && (
-        <ul className="resultados" aria-label="Clientes">
+        <ul className="resultados" aria-label="Clientes" ref={listRef}>
           {matches.map((account) => (
             <li key={account.id}>
               <button type="button" onClick={() => onSelect(account)}>
