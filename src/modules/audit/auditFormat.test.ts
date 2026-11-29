@@ -55,3 +55,15 @@ describe("RF-60: filtros → argumentos de búsqueda", () => {
     expect(new Date(args.p_to!).getTime()).toBe(new Date("2026-10-10T00:00:00").getTime());
   });
 });
+
+describe("formatValue: estado de venta y de turno", () => {
+  it("muestra el estado en castellano y no el valor de la base", () => {
+    expect(formatValue("status", "closed")).toBe("Cerrado");
+    expect(formatValue("status", "voided")).toBe("Anulado");
+    expect(formatValue("status", "open")).toBe("Abierto");
+  });
+
+  it("deja pasar un estado que no conoce", () => {
+    expect(formatValue("status", "otro")).toBe("otro");
+  });
+});
