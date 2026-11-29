@@ -99,7 +99,7 @@ export function PublicPricesPage() {
             <h2 className="sitio__subtitulo" id="destacados-titulo">Destacados</h2>
             <p className="sitio__nota">Lo que más sale del local.</p>
           </div>
-          <ProductShowcase label="Productos destacados" products={FEATURED_PRODUCTS} offerFor={offerFor} onSeeInList={seeInList} />
+          <ProductShowcase label="Productos destacados" products={FEATURED_PRODUCTS} offerFor={offerFor} offersLoading={isLoading} onSeeInList={seeInList} />
         </section>
 
         <section className="sitio__ancho sitio__seccion" id="novedades" aria-labelledby="novedades-titulo">
@@ -107,7 +107,7 @@ export function PublicPricesPage() {
             <h2 className="sitio__subtitulo" id="novedades-titulo">Novedades</h2>
             <p className="sitio__nota">Lo último que entró.</p>
           </div>
-          <ProductShowcase label="Novedades" tone="panel" products={NEW_PRODUCTS} offerFor={offerFor} onSeeInList={seeInList} />
+          <ProductShowcase label="Novedades" tone="panel" products={NEW_PRODUCTS} offerFor={offerFor} offersLoading={isLoading} onSeeInList={seeInList} />
         </section>
 
         <section className="sitio__ancho sitio__seccion" id="precios" aria-labelledby="precios-titulo">
@@ -158,14 +158,13 @@ export function PublicPricesPage() {
             </div>
           )}
 
-          {isLoading && (
-            <div className="lista" aria-busy="true">
-              {Array.from({ length: 6 }).map((_, i) => <span key={i} className="esqueleto" style={{ width: `${86 - i * 7}%` }} />)}
-            </div>
-          )}
+          {isLoading && <PriceListSkeleton />}
 
           {!isLoading && failed && updatedAt === null && (
-            <Message tone="error">No pudimos traer la lista de precios. Revisá tu conexión; la página vuelve a intentar sola.</Message>
+            <>
+              <Message tone="error">No pudimos traer la lista de precios. Revisá tu conexión; la página vuelve a intentar sola.</Message>
+              <PriceListSkeleton />
+            </>
           )}
 
           {!isLoading && updatedAt !== null && products.length === 0 && (
@@ -252,6 +251,35 @@ export function PublicPricesPage() {
 }
 
 /** Un producto en la lista: su nombre y, debajo, cada presentación con el precio a la derecha. */
+/** Anchos de los renglones del esqueleto: desparejos, como una lista de verdad. */
+const SKELETON_ROWS = [[62, 34], [48, 40], [71, 28], [55, 36]] as const;
+
+/**
+ * La forma de la lista mientras carga (o mientras reintenta sin conexión): dos rubros con sus
+ * renglones en gris. Le dice al visitante que algo está llegando y dónde va a aparecer.
+ */
+function PriceListSkeleton() {
+  return (
+    <div className="precios precios--espera" aria-hidden="true">
+      {[0, 1].map((group) => (
+        <div key={group} className="precios__rubro">
+          <span className="esqueleto esqueleto--titulo" style={{ width: group === 0 ? "38%" : "30%" }} />
+          {SKELETON_ROWS.map(([name, detail], row) => (
+            <div key={row} className="renglon">
+              <span className="esqueleto" style={{ width: `${name}%` }} />
+              <div className="renglon__linea">
+                <span className="esqueleto" style={{ width: `${detail}%` }} />
+                <span className="renglon__puntos" />
+                <span className="esqueleto" style={{ width: "64px" }} />
+              </div>
+            </div>
+          ))}
+        </div>
+      ))}
+    </div>
+  );
+}
+
 function PriceRows({ product, changed }: { product: PublicProduct; changed: ReadonlySet<string> }) {
   return (
     <li className="renglon">

@@ -24,12 +24,14 @@ export function directionTo(current: number, target: number): 1 | -1 {
  * texto nuevo. Se cambia con las flechas, las miniaturas, el teclado o arrastrando la foto.
  * No avanza sola. El movimiento es CSS y se apaga con «reducir movimiento».
  */
-export function ProductShowcase({ label, products, offerFor, onSeeInList, tone = "claro" }: {
+export function ProductShowcase({ label, products, offerFor, offersLoading = false, onSeeInList, tone = "claro" }: {
   /** Nombre de la vitrina para lectores de pantalla: «Productos destacados». */
   label: string;
   products: readonly FeaturedProduct[];
   /** Precio y stock de hoy según la lista; null si el local no lo tiene cargado. */
   offerFor: (product: FeaturedProduct) => LiveOffer | null;
+  /** La lista todavía está llegando: en el lugar del precio va un esqueleto. */
+  offersLoading?: boolean;
   /** Lleva a la lista de precios ya filtrada por ese producto. */
   onSeeInList: (product: FeaturedProduct) => void;
   /** «panel» usa el fondo de la marca, para distinguir una vitrina de la otra. */
@@ -39,6 +41,9 @@ export function ProductShowcase({ label, products, offerFor, onSeeInList, tone =
   const [index, setIndex] = useState(0);
   const [leaving, setLeaving] = useState<number | null>(null);
   const [direction, setDirection] = useState<1 | -1>(1);
+  // Fotos que ya cargaron: hasta entonces el círculo de fondo late, como un esqueleto.
+  const [loaded, setLoaded] = useState<ReadonlySet<string>>(new Set());
+  const markLoaded = (slug: string) => setLoaded((previous) => (previous.has(slug) ? previous : new Set(previous).add(slug)));
   const stage = useRef<HTMLDivElement>(null);
   const drag = useRef<{ startX: number; moved: number } | null>(null);
 
@@ -102,14 +107,22 @@ export function ProductShowcase({ label, products, offerFor, onSeeInList, tone =
           const state = position === index ? "activa" : position === leaving ? "saliente" : "oculta";
           return (
             <article key={product.slug} className={`vitrina__ficha vitrina__ficha--${state}`} aria-hidden={position !== index}>
-              <div className="vitrina__foto-caja">
+              <div className={loaded.has(product.slug) ? "vitrina__foto-caja" : "vitrina__foto-caja vitrina__foto-caja--espera"}>
                 <span className="vitrina__plato" />
-                <img className="vitrina__foto" src={featuredPhotoSrc(product)} alt={`${product.name} ${product.brand}`} draggable={false} loading={position === 0 ? "eager" : "lazy"} />
+                <img
+                  className="vitrina__foto" src={featuredPhotoSrc(product)} alt={`${product.name} ${product.brand}`} draggable={false}
+                  loading={position === 0 ? "eager" : "lazy"}
+                  ref={(image) => { if (image?.complete && image.naturalWidth > 0) markLoaded(product.slug); }}
+                  onLoad={() => markLoaded(product.slug)}
+                />
               </div>
               <div className="vitrina__texto">
                 <p className="vitrina__marca">{product.brand}</p>
                 <h3 className="vitrina__nombre">{product.name}</h3>
                 <p className="vitrina__bio">{product.story}</p>
+                {!offer && offersLoading && (
+                  <p className="vitrina__oferta" aria-hidden="true"><span className="esqueleto vitrina__precio-espera" /></p>
+                )}
                 {offer && (
                   <p className="vitrina__oferta">
                     <span className="precio vitrina__precio">{offer.price}</span>
@@ -118,7 +131,7 @@ export function ProductShowcase({ label, products, offerFor, onSeeInList, tone =
                   </p>
                 )}
                 <a className="vitrina__enlace" href="#precios" tabIndex={position === index ? undefined : -1} onClick={() => onSeeInList(product)}>
-                  {offer ? "Ver en la lista de precios" : "Buscar en la lista de precios"}
+                  {offer || offersLoading ? "Ver en la lista de precios" : "Buscar en la lista de precios"}
                 </a>
               </div>
             </article>

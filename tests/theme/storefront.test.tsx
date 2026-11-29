@@ -150,6 +150,26 @@ describe("Sitio público: página", () => {
     expect(html).toMatch(/<nav class="sitio__nav" aria-label="Secciones"><a href="#productos">Destacados<\/a><a href="#novedades">Novedades<\/a><a href="#precios">Lista de precios<\/a><a href="#contacto">Horarios y contacto<\/a><\/nav>/);
   });
 
+  it("mientras carga muestra el esqueleto de la lista y del precio de cada vitrina", () => {
+    const html = render({ isLoading: true, updatedAt: null });
+    expect(html).toContain("Cargando precios…");
+    expect(html).toContain('<div class="precios precios--espera" aria-hidden="true">');
+    expect(html.match(/<span class="esqueleto vitrina__precio-espera"><\/span>/g)).toHaveLength(SHOWCASE_PRODUCTS.length);
+    const showcases = html.slice(html.indexOf('<div class="vitrina"'), html.indexOf('id="precios"'));
+    expect(showcases).not.toContain("Buscar en la lista de precios");
+  });
+
+  it("sin conexión deja el esqueleto debajo del aviso, porque sigue reintentando", () => {
+    const html = render({ failed: true, updatedAt: null });
+    expect(html).toContain("No pudimos traer la lista de precios");
+    expect(html).toContain('<div class="precios precios--espera" aria-hidden="true">');
+  });
+
+  it("los enlaces a una sección bajan deslizando, salvo con «reducir movimiento»", () => {
+    expect(siteCss).toMatch(/html:has\(\.sitio\) \{ scroll-behavior: smooth; \}/);
+    expect(siteCss).toMatch(/prefers-reduced-motion: reduce\) \{\s*html:has\(\.sitio\) \{ scroll-behavior: auto; \}/);
+  });
+
   it("hay dos vitrinas, Destacados y Novedades, cada producto con su foto y su texto", () => {
     const html = render({});
     expect(html).toContain('<div class="vitrina" role="group" aria-roledescription="carrusel" aria-label="Productos destacados">');
