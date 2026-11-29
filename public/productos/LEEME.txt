@@ -8,4 +8,7 @@ Guardá acá una foto por producto, en formato WebP, cuadrada (por ejemplo 800 x
   leche-de-almendras-pampa-vida.webp
 
 Si el archivo existe, el sitio muestra la foto. Si no, muestra una ilustración.
+Conviene que tengan fondo transparente, como las que están cargadas.
+
+Las fotos de la portada (los productos que salen del centro) están en public/portada/.
 Usá fotos propias o las que te autorice el fabricante o el distribuidor.

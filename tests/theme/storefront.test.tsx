@@ -1,9 +1,11 @@
 import { describe, expect, it, vi } from "vitest";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { renderToStaticMarkup } from "react-dom/server";
 import type { PriceListState } from "../../src/modules/storefront/usePriceList";
 import { groupProducts } from "../../src/modules/storefront/priceList";
+import { BURST_ITEMS } from "../../src/modules/storefront/BurstHero";
+import { FEATURED_PRODUCTS } from "../../src/modules/storefront/shopInfo";
 
 /**
  * Sitio público (precios.html): identidad propia (lima y brote) sin romper las reglas del sistema.
@@ -34,15 +36,29 @@ describe("src/styles/storefront.css", () => {
     const midnight = definedVars(read("src/styles/themes/midnight-bio.css"));
     const tokens = definedVars(read("src/styles/tokens.css"));
     const local = definedVars(sheet);
-    const missing = [...usedVars(sheet)].filter((v) => !local.has(v) && !tokens.has(v) && !(botanical.has(v) && midnight.has(v)));
+    // Las del estallido (posición, tamaño y giro de cada foto) las pone BurstHero en línea.
+    const inline = new Set([...read("src/modules/storefront/BurstHero.tsx").matchAll(/"(--[a-z-]+)":/g)].map((m) => m[1]));
+    const missing = [...usedVars(sheet)].filter((v) => !local.has(v) && !inline.has(v) && !tokens.has(v) && !(botanical.has(v) && midnight.has(v)));
     expect(missing, `variables sin definir: ${missing.join(", ")}`).toEqual([]);
   });
 
-  it("con «reducir movimiento» no queda ninguna animación y la escena se ve completa", () => {
+  it("con «reducir movimiento» no queda ninguna animación", () => {
     const reduced = sheet.slice(sheet.indexOf("prefers-reduced-motion"));
-    expect(reduced).toMatch(/animation:\s*none\s*!important/);
-    expect(reduced).toMatch(/\.escena__entra\s*\{\s*opacity:\s*1/);
-    expect(reduced).toMatch(/\.escena__tallo\s*\{\s*stroke-dashoffset:\s*0/);
+    expect(reduced).toMatch(/\.sitio \*, \.sitio \*::after \{ animation:\s*none\s*!important/);
+  });
+
+  it("el estallido termina en el lugar de cada producto: sin animación se ven igual", () => {
+    // La animación es `backwards` desde el centro; el estado normal de .estallido ya es el final.
+    expect(sheet).toMatch(/\.estallido \{[^}]*transform: translate\(var\(--tx\), var\(--ty\)\) rotate\(var\(--giro\)\);[^}]*animation: sitio-estalla [^;]* backwards;/);
+    expect(sheet).toMatch(/@keyframes sitio-estalla \{ from \{ opacity: 0; transform: translate\(0, 0\) scale\(0\.1\)/);
+    expect(sheet).not.toMatch(/sitio-estalla[^;}]*infinite/);
+  });
+
+  it("los títulos usan Fraunces, servida desde el propio sitio", () => {
+    expect(sheet).toMatch(/@font-face \{[^}]*font-family: "Fraunces";[^}]*url\("\.\.\/assets\/fonts\/fraunces-latin-full-normal\.woff2"\)/);
+    expect(existsSync(join(root, "src/assets/fonts/fraunces-latin-full-normal.woff2"))).toBe(true);
+    expect(existsSync(join(root, "src/assets/fonts/LICENSE-Fraunces.txt"))).toBe(true);
+    expect(sheet).toMatch(/\.portada__titulo \{[^}]*var\(--sitio-titulos\)/);
   });
 });
 
@@ -70,7 +86,8 @@ describe("Sitio público: página", () => {
     const html = render({ products: groupProducts(rows) });
     expect(html).toContain('<span class="sitio__nombre">alverde</span>');
     expect(html).toMatch(/<svg class="brote"/);
-    expect(html).toMatch(/<svg class="escena"[^>]*role="img"/);
+    expect(html).toMatch(/<section class="portada portada--con-brote" aria-labelledby="sitio-titulo">/);
+    expect(html).toMatch(/<svg class="brote portada__brote" width="84"/);
     expect(html).toMatch(/<h1 class="portada__titulo"[^>]*>Comer rico y sano, todos los días\.<\/h1>/);
     expect(html).toContain('<a href="/">Ingreso del personal</a>');
   });
@@ -137,5 +154,20 @@ describe("Sitio público: página", () => {
     expect(html.match(/<svg class="dibujo"/g)).toHaveLength(4);
     const featured = html.slice(html.indexOf('<ul class="destacados">'), html.indexOf("</ul>", html.indexOf('<ul class="destacados">')));
     expect(featured).not.toMatch(/\$\s?\d/);
+  });
+
+  it("la portada trae las seis fotos del estallido, decorativas y con su archivo en public/portada", () => {
+    const html = render({});
+    const files = [...html.matchAll(/<img class="estallido__foto" src="\/portada\/([a-z-]+)\.webp" alt=""/g)].map((m) => m[1]!);
+    expect(files).toEqual(BURST_ITEMS.map((item) => item.file));
+    expect(files).toHaveLength(6);
+    for (const file of files) expect(existsSync(join(root, `public/portada/${file}.webp`)), file).toBe(true);
+    expect(html).toMatch(/<div class="portada__estallido" aria-hidden="true">/);
+  });
+
+  it("las fotos de los destacados están cargadas", () => {
+    for (const product of FEATURED_PRODUCTS) {
+      expect(existsSync(join(root, `public/productos/${product.slug}.webp`)), product.slug).toBe(true);
+    }
   });
 });

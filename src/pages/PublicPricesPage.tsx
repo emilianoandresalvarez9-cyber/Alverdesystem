@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Badge, EmptyState, Icon, Message, SelectField, TextField } from "../shared/ui";
 import { ThemeToggle } from "../shared/theme/ThemeToggle";
 import { usePriceList } from "../modules/storefront/usePriceList";
-import { HeroScene } from "../modules/storefront/HeroScene";
+import { BurstHero } from "../modules/storefront/BurstHero";
 import { SproutMark } from "../modules/storefront/SproutMark";
 import { FeaturedProducts } from "../modules/storefront/FeaturedProducts";
 import { OPENING_HOURS, PHONE_DISPLAY, WHATSAPP_GREETING, telHref, whatsappHref } from "../modules/storefront/shopInfo";
@@ -17,6 +17,9 @@ import {
   type PriceListFilters,
   type PublicProduct
 } from "../modules/storefront/priceList";
+
+/** El brote de la marca arriba del eslogan, como origen del estallido de productos. */
+const HERO_WITH_SPROUT = true;
 
 /** Cuántas tarjetas entran escalonadas en la primera carga; el resto aparece junto. */
 const STAGGERED_CARDS = 12;
@@ -37,36 +40,32 @@ export function PublicPricesPage() {
 
   return (
     <div className="sitio">
-      <header className="sitio__cabecera">
-        <div className="sitio__ancho sitio__barra">
-          <a className="sitio__marca" href="/precios.html" aria-label="Alverde, dietética natural">
-            <SproutMark size={36} />
-            <span className="sitio__nombre">alverde</span>
-          </a>
-          <ThemeToggle />
-        </div>
-      </header>
+      <div className="sitio__entrada">
+        <header className="sitio__cabecera">
+          <div className="sitio__ancho sitio__barra">
+            <a className="sitio__marca" href="/precios.html" aria-label="Alverde, dietética natural">
+              <SproutMark size={36} />
+              <span className="sitio__nombre">alverde</span>
+            </a>
+            <ThemeToggle />
+          </div>
+        </header>
+
+        <BurstHero sprout={HERO_WITH_SPROUT} title="Comer rico y sano, todos los días.">
+          <p className="portada__bajada">
+            Somos una dietética natural. Acá ves qué hay hoy en el local y a cuánto está: la lista
+            sale de nuestra caja y se actualiza sola.
+          </p>
+          <div className="portada__acciones">
+            <a className="portada__accion" href="#precios">Ver la lista de precios</a>
+            <a className="portada__accion portada__accion--secundaria" href={whatsappHref(WHATSAPP_GREETING)} target="_blank" rel="noopener noreferrer">
+              Escribinos por WhatsApp
+            </a>
+          </div>
+        </BurstHero>
+      </div>
 
       <main className="sitio__contenido">
-        <section className="sitio__ancho" aria-labelledby="sitio-titulo">
-          <div className="portada">
-            <div className="portada__texto">
-              <h1 className="portada__titulo" id="sitio-titulo">Comer rico y sano, todos los días.</h1>
-              <p className="portada__bajada">
-                Somos una dietética natural. Acá ves qué hay hoy en el local y a cuánto está: la lista
-                sale de nuestra caja y se actualiza sola.
-              </p>
-              <div className="portada__acciones">
-                <a className="portada__accion" href="#precios">Ver la lista de precios</a>
-                <a className="portada__accion portada__accion--secundaria" href={whatsappHref(WHATSAPP_GREETING)} target="_blank" rel="noopener noreferrer">
-                  Escribinos por WhatsApp
-                </a>
-              </div>
-            </div>
-            <HeroScene />
-          </div>
-        </section>
-
         <section className="sitio__ancho sitio__seccion" aria-labelledby="destacados-titulo">
           <div className="sitio__encabezado">
             <h2 className="sitio__subtitulo" id="destacados-titulo">Algunos de nuestros productos</h2>
