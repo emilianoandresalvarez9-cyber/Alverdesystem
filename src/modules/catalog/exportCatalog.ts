@@ -32,7 +32,8 @@ export function catalogExportRows(products: readonly CatalogProduct[], branchId:
           pr.name,
           (pr.sold_by_weight ? pricePerKiloFromGram(price) : price).toFixed(2),
           pr.sold_by_weight ? "kilo" : "unidad",
-          pr.internal_barcode ?? "",
+          // Sin código interno, el del fabricante: es el que se pasa por el lector en la caja.
+          pr.internal_barcode ?? p.manufacturer_barcode ?? "",
         ]);
       }
     }
