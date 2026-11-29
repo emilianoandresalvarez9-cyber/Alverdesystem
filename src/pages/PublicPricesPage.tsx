@@ -4,7 +4,7 @@ import { ThemeToggle } from "../shared/theme/ThemeToggle";
 import { usePriceList } from "../modules/storefront/usePriceList";
 import { BurstHero } from "../modules/storefront/BurstHero";
 import { SproutMark } from "../modules/storefront/SproutMark";
-import { FeaturedProducts } from "../modules/storefront/FeaturedProducts";
+import { ProductShowcase } from "../modules/storefront/ProductShowcase";
 import { OPENING_HOURS, PHONE_DISPLAY, WHATSAPP_GREETING, telHref, whatsappHref } from "../modules/storefront/shopInfo";
 import {
   EMPTY_PRICE_FILTERS,
@@ -81,7 +81,7 @@ export function PublicPricesPage() {
             <h2 className="sitio__subtitulo" id="destacados-titulo">Algunos de nuestros productos</h2>
             <p className="sitio__nota">El precio y el stock de hoy están en la lista.</p>
           </div>
-          <FeaturedProducts />
+          <ProductShowcase />
         </section>
 
         <section className="sitio__ancho sitio__seccion" id="precios" aria-labelledby="precios-titulo">

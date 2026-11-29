@@ -28,24 +28,23 @@ export function whatsappHref(message: string, display: string = PHONE_DISPLAY): 
 
 export const WHATSAPP_GREETING = "Hola, Alverde. Quería hacer una consulta.";
 
-export type FeaturedArt = "bombones" | "jugo" | "tofu" | "bebida-vegetal";
-
 export type FeaturedProduct = {
   /** Nombre del archivo de foto en /productos/<slug>.webp (ver public/productos/LEEME.txt). */
   slug: string;
   name: string;
   brand: string;
-  description: string;
-  /** Ilustración que se muestra mientras no haya foto. */
-  art: FeaturedArt;
+  /** Qué es y cómo se usa, en una o dos frases. Sin precio: el precio está en la lista. */
+  story: string;
 };
 
-/** Algunos de los productos que el local trabaja. El precio y el stock están en la lista. */
+/** Los productos de la vitrina del sitio. El precio y el stock están en la lista. */
 export const FEATURED_PRODUCTS: readonly FeaturedProduct[] = [
-  { slug: "franui", name: "Franuí", brand: "Franuí", description: "Frambuesas bañadas en chocolate.", art: "bombones" },
-  { slug: "jugo-estancia-los-naranjos", name: "Jugo de naranja", brand: "Estancia Los Naranjos", description: "Jugo exprimido.", art: "jugo" },
-  { slug: "tofu-tofu-mania", name: "Tofu", brand: "Tofu Manía", description: "Tofu para la cocina de todos los días.", art: "tofu" },
-  { slug: "leche-de-almendras-pampa-vida", name: "Leche de almendras", brand: "Pampa Vida", description: "Bebida vegetal de almendras.", art: "bebida-vegetal" }
+  { slug: "franui", name: "Frambuesas con chocolate", brand: "Franuí", story: "Frambuesas enteras bañadas en chocolate. Se guardan en el freezer y se comen bien frías." },
+  { slug: "jugo-estancia-los-naranjos", name: "Jugo de naranja", brand: "Estancia Los Naranjos", story: "Jugo de naranja exprimido. Va en la heladera y se toma así, sin agregarle nada." },
+  { slug: "tofu-tofu-mania", name: "Tofu", brand: "Tofu Manía", story: "Tofu para la cocina de todos los días: salteado, al horno o cortado en una ensalada." },
+  { slug: "leche-de-almendras-pampa-vida", name: "Leche de almendras", brand: "Pampa Vida", story: "Bebida de almendras sin azúcar. Para el café, el licuado o la granola de la mañana." },
+  { slug: "barra-integra-mani-chocolate", name: "Barra de maní y chocolate", brand: "Íntegra", story: "Barra proteica de maní y chocolate. Entra en la mochila y resuelve la media tarde." },
+  { slug: "barra-integra-arandanos", name: "Barra de maní y arándanos", brand: "Íntegra", story: "Barra proteica de pasta de maní con arándanos, para después de entrenar o entre comidas." }
 ];
 
 export function featuredPhotoSrc(product: Pick<FeaturedProduct, "slug">): string {

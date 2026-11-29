@@ -7,8 +7,10 @@ transparente, con estos nombres:
   jugo-estancia-los-naranjos.webp
   tofu-tofu-mania.webp
   leche-de-almendras-pampa-vida.webp
+  barra-integra-mani-chocolate.webp
+  barra-integra-arandanos.webp
 
-Si el archivo existe, el sitio muestra la foto. Si no, muestra una ilustración.
+Son las fotos de la vitrina (el carrusel de productos). Tienen que estar todas.
 Conviene que tengan fondo transparente, como las que están cargadas.
 
 Las fotos de la portada (los productos que salen del centro) están en public/portada/.

@@ -150,20 +150,30 @@ describe("Sitio público: página", () => {
     expect(html).toMatch(/<nav class="sitio__nav" aria-label="Secciones"><a href="#productos">Productos<\/a><a href="#precios">Lista de precios<\/a><a href="#contacto">Horarios y contacto<\/a><\/nav>/);
   });
 
-  it("los destacados salen con ilustración y con el lugar para la foto, sin precio inventado", () => {
+  it("la vitrina trae cada producto con su foto y su texto, sin precio inventado", () => {
     const html = render({});
-    for (const [name, brand, slug] of [
-      ["Franuí", "Franuí", "franui"],
-      ["Jugo de naranja", "Estancia Los Naranjos", "jugo-estancia-los-naranjos"],
-      ["Tofu", "Tofu Manía", "tofu-tofu-mania"],
-      ["Leche de almendras", "Pampa Vida", "leche-de-almendras-pampa-vida"]
-    ]) {
-      expect(html).toContain(`<h3 class="destacado__nombre">${name}</h3><p class="destacado__marca">${brand}</p>`);
-      expect(html).toContain(`src="/productos/${slug}.webp" alt="${name} ${brand}"`);
+    expect(html).toContain('<div class="vitrina" role="group" aria-roledescription="carrusel" aria-label="Productos del local">');
+    for (const product of FEATURED_PRODUCTS) {
+      expect(html).toContain(`src="/productos/${product.slug}.webp" alt="${product.name} ${product.brand}"`);
+      expect(html).toContain(`<p class="vitrina__marca">${product.brand}</p><h3 class="vitrina__nombre">${product.name}</h3><p class="vitrina__bio">${product.story}</p>`);
     }
-    expect(html.match(/<svg class="dibujo"/g)).toHaveLength(4);
-    const featured = html.slice(html.indexOf('<ul class="destacados">'), html.indexOf("</ul>", html.indexOf('<ul class="destacados">')));
-    expect(featured).not.toMatch(/\$\s?\d/);
+    const showcase = html.slice(html.indexOf('<div class="vitrina"'), html.indexOf('id="precios"'));
+    expect(showcase).not.toMatch(/\$\s?\d/);
+  });
+
+  it("la vitrina arranca en el primer producto y sólo ese queda a la vista de un lector de pantalla", () => {
+    const html = render({});
+    expect(html.match(/class="vitrina__ficha vitrina__ficha--activa" aria-hidden="false"/g)).toHaveLength(1);
+    expect(html.match(/class="vitrina__ficha vitrina__ficha--oculta" aria-hidden="true"/g)).toHaveLength(FEATURED_PRODUCTS.length - 1);
+    expect(html).toContain(`Producto 1 de ${FEATURED_PRODUCTS.length}: ${FEATURED_PRODUCTS[0]!.name}`);
+  });
+
+  it("se puede cambiar de producto con flechas y con una miniatura por producto", () => {
+    const html = render({});
+    expect(html).toContain('aria-label="Producto anterior"');
+    expect(html).toContain('aria-label="Producto siguiente"');
+    expect(html.match(/class="vitrina__miniatura"/g)).toHaveLength(FEATURED_PRODUCTS.length);
+    expect(html.match(/class="vitrina__miniatura" aria-label="[^"]+" aria-current="true"/g)).toHaveLength(1);
   });
 
   it("la portada trae las seis fotos del estallido, decorativas y con su archivo en public/portada", () => {
