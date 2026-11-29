@@ -5,6 +5,7 @@ import { formatDayTime } from "../../shared/format/date";
 import { formatAmount } from "./format";
 import { formatMoney } from "../pos/money";
 import type { Database } from "../../shared/supabase/database.types";
+import { stockWarningText } from "./warningText";
 import { useBranch } from "../../shared/branch/BranchContext";
 
 type WarningRow = Database["public"]["Functions"]["stock_warnings_for_review"]["Returns"][number];
@@ -81,7 +82,7 @@ export function StockWarningsReview() {
                   {r.product_name ?? "Producto sin lote"}{r.presentation_name ? ` · ${r.presentation_name}` : ""}
                   {showBranch && r.branch_name ? <span className="suave"> · {r.branch_name}</span> : null}
                 </span>
-                <span className="lista__meta">{r.message}</span>
+                <span className="lista__meta">{stockWarningText(r.message)}</span>
                 <span className="lista__meta">
                   {r.lot_id ? <>Lote actual: <span className="cifra">{formatAmount(Number(r.lot_current_quantity))}</span> · </> : null}
                   {r.sale_id ? <>Venta <span className="cifra">{when(r.sale_occurred_at)}</span> por <span className="cifra">{formatMoney(Number(r.sale_total ?? 0))}</span></> : "Sin venta asociada"}
