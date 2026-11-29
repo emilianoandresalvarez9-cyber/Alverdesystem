@@ -16,12 +16,17 @@ import { SproutMark } from "./SproutMark";
  */
 type BurstItem = {
   file: string;
-  /** Posición final respecto del centro: [x en vw, y en vh], escritorio y celular. */
+  /** Pantalla grande: posición final respecto del centro [x en vw, y en vh] y ancho en vw. */
   at: [number, number];
-  atMobile: [number, number];
-  /** Ancho en vw, escritorio y celular. */
   width: number;
-  widthMobile: number;
+  /**
+   * Celular, tablet y ventanas bajas: el producto va en una franja arriba o abajo del texto,
+   * nunca encima. `zoneAt` es dónde cae su centro (% del ancho) y `zoneHeight` su alto como
+   * fracción del alto de la franja.
+   */
+  zone: "arriba" | "abajo";
+  zoneAt: number;
+  zoneHeight: number;
   /** Giro en el plano de la pantalla, en grados. */
   turn: number;
   /** Cuánto se mueve con el puntero: más alto = más cerca. */
@@ -29,12 +34,12 @@ type BurstItem = {
 };
 
 export const BURST_ITEMS: readonly BurstItem[] = [
-  { file: "franui", at: [33, -17], atMobile: [29, -33], width: 15, widthMobile: 30, turn: 9, depth: 26 },
-  { file: "jugo-estancia-los-naranjos", at: [-37, -9], atMobile: [-34, -31], width: 6.5, widthMobile: 15, turn: -12, depth: 18 },
-  { file: "tofu-tofu-mania", at: [-29, 27], atMobile: [-27, 35], width: 13, widthMobile: 30, turn: 7, depth: 30 },
-  { file: "leche-de-almendras-pampa-vida", at: [25, 25], atMobile: [8, 37], width: 7.5, widthMobile: 17, turn: -8, depth: 22 },
-  { file: "barra-integra-arandanos", at: [-19, -31], atMobile: [-4, -37], width: 5.5, widthMobile: 12, turn: 28, depth: 12 },
-  { file: "barra-integra-mani-chocolate", at: [41, 12], atMobile: [36, 33], width: 5.5, widthMobile: 12, turn: -22, depth: 34 }
+  { file: "franui", at: [33, -17], width: 15, zone: "arriba", zoneAt: 78, zoneHeight: 0.82, turn: 9, depth: 26 },
+  { file: "jugo-estancia-los-naranjos", at: [-37, -9], width: 6.5, zone: "arriba", zoneAt: 15, zoneHeight: 1.02, turn: -12, depth: 18 },
+  { file: "tofu-tofu-mania", at: [-29, 27], width: 13, zone: "abajo", zoneAt: 21, zoneHeight: 0.7, turn: 7, depth: 30 },
+  { file: "leche-de-almendras-pampa-vida", at: [25, 25], width: 7.5, zone: "abajo", zoneAt: 54, zoneHeight: 1.02, turn: -8, depth: 22 },
+  { file: "barra-integra-arandanos", at: [-19, -31], width: 5.5, zone: "arriba", zoneAt: 43, zoneHeight: 0.92, turn: 28, depth: 12 },
+  { file: "barra-integra-mani-chocolate", at: [41, 12], width: 5.5, zone: "abajo", zoneAt: 84, zoneHeight: 0.92, turn: -22, depth: 34 }
 ];
 
 /** Guarda la posición del puntero (-1 a 1) en variables CSS; no vuelve a dibujar el componente. */
@@ -52,11 +57,10 @@ export function BurstHero({ sprout, title, children }: { sprout: boolean; title:
         {BURST_ITEMS.map((item, index) => (
           <span
             key={item.file}
-            className="estallido"
+            className={`estallido estallido--${item.zone}`}
             style={{
-              "--x": `${item.at[0]}vw`, "--y": `${item.at[1]}vh`,
-              "--xm": `${item.atMobile[0]}vw`, "--ym": `${item.atMobile[1]}vh`,
-              "--ancho": `${item.width}vw`, "--ancho-m": `${item.widthMobile}vw`,
+              "--x": `${item.at[0]}vw`, "--y": `${item.at[1]}vh`, "--ancho": `${item.width}vw`,
+              "--zx": item.zoneAt, "--zalto": item.zoneHeight,
               "--giro": `${item.turn}deg`, "--orden": index, "--fondo": item.depth
             } as CSSProperties}
           >
