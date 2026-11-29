@@ -1,11 +1,14 @@
 import { describe, expect, it } from "vitest";
 import {
   EMPTY_PRICE_FILTERS,
+  UNCATEGORIZED,
   availabilityBadge,
+  availabilityNote,
   categoriesOf,
   changedPresentations,
   countText,
   filterProducts,
+  groupByCategory,
   groupProducts,
   parseAvailability,
   priceText,
@@ -127,3 +130,22 @@ describe("changedPresentations", () => {
     expect([...changedPresentations(before, after)].sort()).toEqual(["c1", "c2"]);
   });
 });
+
+describe("groupByCategory y availabilityNote: la lista como la de un local", () => {
+  const products = groupProducts(rows);
+
+  it("agrupa por rubro en orden alfabético y deja lo que no tiene rubro al final", () => {
+    const groups = groupByCategory(products);
+    expect(groups.map((g) => g.category)).toEqual(["Frutos secos", "Infusiones", UNCATEGORIZED]);
+    expect(groups[2]!.products.map((p) => p.name)).toEqual(["Yerba"]);
+    expect(groupByCategory([])).toEqual([]);
+  });
+
+  it("lo disponible no lleva texto; se avisan sólo las excepciones", () => {
+    expect(availabilityNote({ availability: "disponible", soldByWeight: false })).toBeNull();
+    expect(availabilityNote({ availability: "ultimas", soldByWeight: false })).toBe("Últimas unidades");
+    expect(availabilityNote({ availability: "ultimas", soldByWeight: true })).toBe("Queda poco");
+    expect(availabilityNote({ availability: "sin_stock", soldByWeight: false })).toBe("Sin stock");
+  });
+});
+

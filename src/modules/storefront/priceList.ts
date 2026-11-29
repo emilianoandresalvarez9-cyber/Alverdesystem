@@ -145,3 +145,30 @@ export function changedPresentations(previous: readonly PublicProduct[] | null, 
   }
   return changed;
 }
+
+export type PriceGroup = { category: string; products: PublicProduct[] };
+
+/** Nombre del grupo para los productos sin rubro cargado. */
+export const UNCATEGORIZED = "Otros productos";
+
+/**
+ * La lista como se imprime en un local: por rubro, en orden alfabético, y lo que no tiene rubro
+ * al final. Dentro de cada rubro se conserva el orden en que llegan los productos.
+ */
+export function groupByCategory(products: readonly PublicProduct[]): PriceGroup[] {
+  const groups = new Map<string, PublicProduct[]>();
+  for (const product of products) {
+    const key = product.category ?? UNCATEGORIZED;
+    const list = groups.get(key);
+    if (list) list.push(product); else groups.set(key, [product]);
+  }
+  return [...groups.entries()]
+    .sort(([a], [b]) => (a === UNCATEGORIZED ? 1 : b === UNCATEGORIZED ? -1 : a.localeCompare(b, "es")))
+    .map(([category, list]) => ({ category, products: list }));
+}
+
+/** Texto del estado para la lista. Lo disponible no lleva texto: sólo se avisan las excepciones. */
+export function availabilityNote(presentation: Pick<PublicPresentation, "availability" | "soldByWeight">): string | null {
+  if (presentation.availability === "disponible") return null;
+  return availabilityBadge(presentation).text;
+}

@@ -1,6 +1,7 @@
 Fotos de los productos destacados del sitio público (/precios.html).
 
-Guardá acá una foto por producto, en formato WebP, cuadrada (por ejemplo 800 x 800) y con estos nombres:
+Guardá acá una foto por producto, en formato WebP, recortada al borde del envase y con fondo
+transparente, con estos nombres:
 
   franui.webp
   jugo-estancia-los-naranjos.webp

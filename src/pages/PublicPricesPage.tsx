@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Badge, EmptyState, Icon, Message, SelectField, TextField } from "../shared/ui";
+import { EmptyState, Icon, Message, SelectField, TextField } from "../shared/ui";
 import { ThemeToggle } from "../shared/theme/ThemeToggle";
 import { usePriceList } from "../modules/storefront/usePriceList";
 import { BurstHero } from "../modules/storefront/BurstHero";
@@ -8,10 +8,11 @@ import { FeaturedProducts } from "../modules/storefront/FeaturedProducts";
 import { OPENING_HOURS, PHONE_DISPLAY, WHATSAPP_GREETING, telHref, whatsappHref } from "../modules/storefront/shopInfo";
 import {
   EMPTY_PRICE_FILTERS,
-  availabilityBadge,
+  availabilityNote,
   categoriesOf,
   countText,
   filterProducts,
+  groupByCategory,
   priceText,
   updatedLabel,
   type PriceListFilters,
@@ -21,12 +22,10 @@ import {
 /** El brote de la marca arriba del eslogan, como origen del estallido de productos. */
 const HERO_WITH_SPROUT = true;
 
-/** Cuántas tarjetas entran escalonadas en la primera carga; el resto aparece junto. */
-const STAGGERED_CARDS = 12;
-
 /**
- * Sitio público de la dietética: portada con la marca, la lista de precios con disponibilidad
- * en vivo y dónde estamos. No pide sesión y sólo muestra lo que la base publica (RNF-04).
+ * Sitio público de la dietética. La portada presenta la marca; debajo, la lista de precios se
+ * lee como la de un local: por rubro, con el precio a la derecha, y avisa sólo lo que no es
+ * normal (quedan pocas, no hay). No pide sesión y muestra sólo lo que la base publica (RNF-04).
  */
 export function PublicPricesPage() {
   const { products, branches, branchId, setBranchId, isLoading, failed, updatedAt, now, changed } = usePriceList();
@@ -34,42 +33,53 @@ export function PublicPricesPage() {
 
   const categories = categoriesOf(products);
   const visible = filterProducts(products, filters);
+  const groups = groupByCategory(visible);
   const currentBranch = branches.find((b) => b.id === branchId) ?? branches[0];
   const located = branches.filter((b) => b.address);
   const live = updatedAt !== null && !failed;
+  const whatsapp = whatsappHref(WHATSAPP_GREETING);
 
   return (
     <div className="sitio">
       <div className="sitio__entrada">
+        <div className="sitio__aviso">
+          <div className="sitio__ancho sitio__aviso-fila">
+            <p>{OPENING_HOURS.map((row) => <span key={row.days}>{row.days}, {row.hours}</span>)}</p>
+            <a href={telHref()}>{PHONE_DISPLAY}</a>
+          </div>
+        </div>
+
         <header className="sitio__cabecera">
           <div className="sitio__ancho sitio__barra">
             <a className="sitio__marca" href="/precios.html" aria-label="Alverde, dietética natural">
               <SproutMark size={44} />
               <span className="sitio__nombre">alverde</span>
             </a>
-            <ThemeToggle />
+            <nav className="sitio__nav" aria-label="Secciones">
+              <a href="#productos">Productos</a>
+              <a href="#precios">Lista de precios</a>
+              <a href="#contacto">Horarios y contacto</a>
+            </nav>
           </div>
         </header>
 
         <BurstHero sprout={HERO_WITH_SPROUT} title="Comer rico y sano, todos los días.">
           <p className="portada__bajada">
-            Somos una dietética natural. Acá ves qué hay hoy en el local y a cuánto está: la lista
-            sale de nuestra caja y se actualiza sola.
+            Mirá qué hay hoy en el local y a cuánto está. La lista sale de nuestra caja, así que
+            siempre está al día.
           </p>
           <div className="portada__acciones">
             <a className="portada__accion" href="#precios">Ver la lista de precios</a>
-            <a className="portada__accion portada__accion--secundaria" href={whatsappHref(WHATSAPP_GREETING)} target="_blank" rel="noopener noreferrer">
-              Escribinos por WhatsApp
-            </a>
+            <a className="portada__enlace" href={whatsapp} target="_blank" rel="noopener noreferrer">o escribinos por WhatsApp</a>
           </div>
         </BurstHero>
       </div>
 
       <main className="sitio__contenido">
-        <section className="sitio__ancho sitio__seccion" aria-labelledby="destacados-titulo">
+        <section className="sitio__ancho sitio__seccion" id="productos" aria-labelledby="destacados-titulo">
           <div className="sitio__encabezado">
             <h2 className="sitio__subtitulo" id="destacados-titulo">Algunos de nuestros productos</h2>
-            <p className="sitio__estado">El precio y el stock de hoy están en la lista.</p>
+            <p className="sitio__nota">El precio y el stock de hoy están en la lista.</p>
           </div>
           <FeaturedProducts />
         </section>
@@ -89,7 +99,7 @@ export function PublicPricesPage() {
             <Message tone="aviso">No pudimos actualizar la lista. Mostramos la última que llegó; se vuelve a intentar sola.</Message>
           )}
 
-          <div className="sitio__filtros">
+          <div className="lista-barra">
             <TextField
               label="Buscar un producto"
               hideLabel
@@ -100,38 +110,31 @@ export function PublicPricesPage() {
               onChange={(event) => setFilters({ ...filters, search: event.target.value })}
             />
             {branches.length > 1 && (
-              <SelectField
-                label="Sucursal"
-                inline
-                value={currentBranch?.id ?? ""}
-                onChange={(event) => setBranchId(event.target.value)}
-              >
+              <SelectField label="Sucursal" inline value={currentBranch?.id ?? ""} onChange={(event) => setBranchId(event.target.value)}>
                 {branches.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}
               </SelectField>
             )}
+            <label className="lista-barra__stock">
+              <input type="checkbox" checked={filters.onlyAvailable}
+                onChange={(event) => setFilters({ ...filters, onlyAvailable: event.target.checked })} />
+              Sólo lo que hay en stock
+            </label>
           </div>
 
-          <div className="chips chips--deslizable" role="group" aria-label="Filtrar la lista">
-            <button type="button" className="chip" aria-pressed={filters.onlyAvailable}
-              onClick={() => setFilters({ ...filters, onlyAvailable: !filters.onlyAvailable })}>
-              <Icon name="check" size="s" />Sólo con stock
-            </button>
-            {categories.map((category) => (
-              <button key={category} type="button" className="chip" aria-pressed={filters.category === category}
-                onClick={() => setFilters({ ...filters, category: filters.category === category ? "" : category })}>
-                <Icon name="check" size="s" />{category}
-              </button>
-            ))}
-          </div>
+          {categories.length > 1 && (
+            <div className="rubros" role="group" aria-label="Rubros">
+              <button type="button" className="rubro" aria-pressed={filters.category === ""}
+                onClick={() => setFilters({ ...filters, category: "" })}>Todo</button>
+              {categories.map((category) => (
+                <button key={category} type="button" className="rubro" aria-pressed={filters.category === category}
+                  onClick={() => setFilters({ ...filters, category })}>{category}</button>
+              ))}
+            </div>
+          )}
 
           {isLoading && (
-            <div className="productos" aria-busy="true">
-              {Array.from({ length: 6 }).map((_, i) => (
-                <div key={i} className="carta pila pila--s">
-                  <span className="esqueleto" style={{ width: "70%" }} />
-                  <span className="esqueleto" style={{ width: "40%" }} />
-                </div>
-              ))}
+            <div className="lista" aria-busy="true">
+              {Array.from({ length: 6 }).map((_, i) => <span key={i} className="esqueleto" style={{ width: `${86 - i * 7}%` }} />)}
             </div>
           )}
 
@@ -151,12 +154,19 @@ export function PublicPricesPage() {
 
           {!isLoading && visible.length > 0 && (
             <>
-              <p className="meta">{countText(visible.length, products.length)}</p>
-              <div className="productos">
-                {visible.map((product, index) => (
-                  <PriceCard key={product.id} product={product} changed={changed} order={Math.min(index, STAGGERED_CARDS)} />
+              <div className="precios">
+                {groups.map((group) => (
+                  <section key={group.category} className="precios__rubro" aria-label={group.category}>
+                    <h3 className="precios__titulo">{group.category}</h3>
+                    <ul className="precios__lista">
+                      {group.products.map((product) => <PriceRows key={product.id} product={product} changed={changed} />)}
+                    </ul>
+                  </section>
                 ))}
               </div>
+              <p className="sitio__nota">
+                {countText(visible.length, products.length)}. Lo que no dice nada al lado está disponible.
+              </p>
             </>
           )}
         </section>
@@ -164,42 +174,35 @@ export function PublicPricesPage() {
         <section className="sitio__ancho sitio__seccion" id="contacto" aria-labelledby="contacto-titulo">
           <h2 className="sitio__subtitulo" id="contacto-titulo">Horarios y contacto</h2>
           <div className="contacto">
-            <dl className="contacto__horarios">
-              {OPENING_HOURS.map((row) => (
-                <div key={row.days} className="contacto__fila">
-                  <dt>{row.days}</dt>
-                  <dd>{row.hours}</dd>
-                </div>
-              ))}
-            </dl>
-            <div className="contacto__medios">
-              <p className="contacto__ayuda">¿Buscás algo en particular o querés que te lo guardemos? Escribinos.</p>
-              <a className="contacto__whatsapp" href={whatsappHref(WHATSAPP_GREETING)} target="_blank" rel="noopener noreferrer">
-                Escribinos por WhatsApp
-              </a>
-              <a className="contacto__telefono" href={telHref()}>
-                <Icon name="call" />{PHONE_DISPLAY}
-              </a>
+            <div className="contacto__bloque">
+              <h3 className="contacto__rotulo">Abrimos</h3>
+              <dl className="contacto__horarios">
+                {OPENING_HOURS.map((row) => (
+                  <div key={row.days} className="contacto__fila">
+                    <dt>{row.days}</dt>
+                    <dd>{row.hours}</dd>
+                  </div>
+                ))}
+              </dl>
             </div>
+            <div className="contacto__bloque">
+              <h3 className="contacto__rotulo">Escribinos o llamanos</h3>
+              <p className="contacto__ayuda">¿Buscás algo en particular o querés que te lo guardemos?</p>
+              <a className="contacto__telefono" href={telHref()}><Icon name="call" />{PHONE_DISPLAY}</a>
+              <a className="contacto__whatsapp" href={whatsapp} target="_blank" rel="noopener noreferrer">Escribinos por WhatsApp</a>
+            </div>
+            {located.length > 0 && (
+              <div className="contacto__bloque">
+                <h3 className="contacto__rotulo">Dónde estamos</h3>
+                <ul className="contacto__lugares">
+                  {located.map((b) => (
+                    <li key={b.id}><strong>{b.name}</strong><span>{b.address}</span></li>
+                  ))}
+                </ul>
+              </div>
+            )}
           </div>
         </section>
-
-        {located.length > 0 && (
-          <section className="sitio__ancho sitio__seccion" aria-labelledby="donde-titulo">
-            <h2 className="sitio__subtitulo" id="donde-titulo">Dónde estamos</h2>
-            <ul className="lista">
-              {located.map((b) => (
-                <li key={b.id}>
-                  <Icon name="storefront" />
-                  <span className="lista__principal">
-                    <span className="lista__titulo">{b.name}</span>
-                    <span className="lista__meta">{b.address}</span>
-                  </span>
-                </li>
-              ))}
-            </ul>
-          </section>
-        )}
       </main>
 
       <footer className="sitio__pie">
@@ -212,39 +215,39 @@ export function PublicPricesPage() {
             Los precios pueden cambiar sin aviso. La disponibilidad es orientativa: consultá en el local
             o al <a href={telHref()}>{PHONE_DISPLAY}</a>.
           </p>
-          <a href="/">Ingreso del personal</a>
+          <div className="sitio__pie-enlaces">
+            <ThemeToggle />
+            <a href="/">Ingreso del personal</a>
+          </div>
         </div>
       </footer>
     </div>
   );
 }
 
-function PriceCard({ product, changed, order }: { product: PublicProduct; changed: ReadonlySet<string>; order: number }) {
+/** Un producto en la lista: su nombre y, debajo, cada presentación con el precio a la derecha. */
+function PriceRows({ product, changed }: { product: PublicProduct; changed: ReadonlySet<string> }) {
   return (
-    <article className="carta producto sitio__producto" style={{ animationDelay: `${order * 40}ms` }}>
-      <div className="pila pila--s">
-        <h3 className="titulo-seccion">{product.name}</h3>
-        {(product.brand || product.category) && (
-          <p className="sitio__origen">
-            {product.brand && <span>{product.brand}</span>}
-            {product.category && <span>{product.category}</span>}
-          </p>
-        )}
-      </div>
-      <ul className="presentaciones" aria-label={`Presentaciones de ${product.name}`}>
+    <li className="renglon">
+      <p className="renglon__producto">
+        <span className="renglon__nombre">{product.name}</span>
+        {product.brand && <span className="renglon__marca">{product.brand}</span>}
+      </p>
+      <ul className="renglon__presentaciones">
         {product.presentations.map((presentation) => {
-          const state = availabilityBadge(presentation);
+          const note = availabilityNote(presentation);
           return (
-            <li key={presentation.id} className={presentation.availability === "sin_stock" ? "apagada" : undefined}>
-              <span className="sitio__presentacion-nombre">
-                <span>{presentation.name}</span>
-                <Badge tone={state.tone}>{state.text}</Badge>
+            <li key={presentation.id} className={`renglon__linea renglon__linea--${presentation.availability}`}>
+              <span className="renglon__que">
+                {presentation.name}
+                {note && <span className="renglon__aviso">{note}</span>}
               </span>
+              <span className="renglon__puntos" aria-hidden="true" />
               <span className={changed.has(presentation.id) ? "precio sitio__precio--cambio" : "precio"}>{priceText(presentation)}</span>
             </li>
           );
         })}
       </ul>
-    </article>
+    </li>
   );
 }

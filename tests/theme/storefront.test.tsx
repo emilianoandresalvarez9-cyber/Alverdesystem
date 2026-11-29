@@ -94,12 +94,15 @@ describe("Sitio público: página", () => {
     expect(html).toContain('<a href="/">Ingreso del personal</a>');
   });
 
-  it("cada presentación sale con su precio y su disponibilidad en palabras", () => {
+  it("la lista va por rubro; cada presentación con su precio y sólo se avisa lo que no es normal", () => {
     const html = render({ products: groupProducts(rows) });
-    expect(html).toMatch(/Bolsa 250 g<\/span><span class="estado estado--exito">.*?Disponible<\/span><\/span><span class="precio">\$4\.000<\/span>/);
-    expect(html).toMatch(/Granel<\/span><span class="estado estado--aviso">.*?Queda poco<\/span><\/span><span class="precio">\$14\.800\/kg<\/span>/);
-    expect(html).toMatch(/<li class="apagada">.*?Paquete 500 g<\/span><span class="estado estado--neutro">Sin stock<\/span><\/span><span class="precio">\$3\.200,50<\/span>/);
-    expect(html).toContain("2 productos");
+    expect([...html.matchAll(/<h3 class="precios__titulo">([^<]+)<\/h3>/g)].map((m) => m[1])).toEqual(["Frutos secos", "Otros productos"]);
+    expect(html).toMatch(/<span class="renglon__nombre">Almendras<\/span><span class="renglon__marca">Del local<\/span>/);
+    expect(html).toMatch(/<li class="renglon__linea renglon__linea--disponible"><span class="renglon__que">Bolsa 250 g<\/span><span class="renglon__puntos" aria-hidden="true"><\/span><span class="precio">\$4\.000<\/span><\/li>/);
+    expect(html).toMatch(/renglon__linea--ultimas"><span class="renglon__que">Granel<span class="renglon__aviso">Queda poco<\/span><\/span>.*?<span class="precio">\$14\.800\/kg<\/span>/);
+    expect(html).toMatch(/renglon__linea--sin_stock"><span class="renglon__que">Paquete 500 g<span class="renglon__aviso">Sin stock<\/span><\/span>.*?<span class="precio">\$3\.200,50<\/span>/);
+    expect(html).not.toContain(">Disponible<");
+    expect(html).toContain("2 productos. Lo que no dice nada al lado está disponible.");
   });
 
   it("resalta el precio que cambió en la última actualización, y sólo ese", () => {
@@ -127,9 +130,10 @@ describe("Sitio público: página", () => {
       branches: [{ id: "b1", name: "Centro", address: "San Martín 100" }, { id: "b2", name: "Norte", address: null }]
     });
     expect(html).toMatch(/<select[^>]*><option value="b1" selected="">Centro<\/option><option value="b2">Norte<\/option><\/select>/);
+    expect(html).toMatch(/<h3 class="contacto__rotulo">Dónde estamos<\/h3>/);
     expect(html).toContain("Actualizado recién, sucursal Centro");
-    expect(html).toMatch(/<span class="lista__titulo">Centro<\/span><span class="lista__meta">San Martín 100<\/span>/);
-    expect(html).not.toMatch(/<span class="lista__titulo">Norte<\/span>/);
+    expect(html).toMatch(/<li><strong>Centro<\/strong><span>San Martín 100<\/span><\/li>/);
+    expect(html).not.toMatch(/<strong>Norte<\/strong>/);
     expect(render({ products: groupProducts(rows), branches: [{ id: "b1", name: "Centro", address: null }] })).not.toContain("<select");
   });
 
@@ -140,6 +144,10 @@ describe("Sitio público: página", () => {
     expect(html).toContain('href="tel:+5491168032383"');
     expect(html).toContain("+54 9 11 6803-2383");
     expect(html.match(/href="https:\/\/wa\.me\/5491168032383\?text=[^"]+" target="_blank" rel="noopener noreferrer"/g)).toHaveLength(2);
+    // Arriba de todo, antes de la portada: horario y teléfono a la vista.
+    expect(html.indexOf('class="sitio__aviso"')).toBeLessThan(html.indexOf('class="portada'));
+    expect(html).toMatch(/<div class="sitio__ancho sitio__aviso-fila"><p><span>Lunes a sábado, 9 a 21 h<\/span><span>Domingos y feriados, 9 a 14 h<\/span><\/p><a href="tel:\+5491168032383">/);
+    expect(html).toMatch(/<nav class="sitio__nav" aria-label="Secciones"><a href="#productos">Productos<\/a><a href="#precios">Lista de precios<\/a><a href="#contacto">Horarios y contacto<\/a><\/nav>/);
   });
 
   it("los destacados salen con ilustración y con el lugar para la foto, sin precio inventado", () => {
