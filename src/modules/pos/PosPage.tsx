@@ -24,6 +24,7 @@ import { cashDifference, parseCountedCash } from "./cashCount";
 import { loadAccounts } from "../customers/api";
 import { exceedsLimit, filterAccounts } from "../customers/balance";
 import type { CustomerAccount } from "../customers/types";
+import { deferReloadWhile } from "../../shared/offline/reloadGuard";
 
 type Stage = { kind: "loading" } | { kind: "register" } | { kind: "open"; register: RegisterOption } | { kind: "selling"; shift: CurrentShift } | { kind: "blocked"; message: string };
 
@@ -212,6 +213,10 @@ function Register({ shift: initialShift, onClosed }: { shift: CurrentShift; onCl
   const priceBranch = shift.branchId ?? workingBranchId;
   const entries = useMemo(() => toPosEntries(products, priceBranch), [products, priceBranch]);
   const [lines, dispatch] = useReducer(cartReducer, []);
+  // Una versión nueva de la app no recarga la caja con productos en el ticket.
+  const cartBusy = useRef(false);
+  cartBusy.current = lines.length > 0;
+  useEffect(() => deferReloadWhile(() => cartBusy.current), []);
   const [query, setQuery] = useState("");
   const [choices, setChoices] = useState<PosEntry[] | null>(null);
   const [weighing, setWeighing] = useState<PosEntry | null>(null);
