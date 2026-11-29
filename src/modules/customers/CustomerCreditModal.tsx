@@ -3,6 +3,7 @@ import { Button, Message, Modal, Options, TextField } from "../../shared/ui";
 import { formatMoney } from "../pos/money";
 import { formatDayTime } from "../../shared/format/date";
 import { loadMovements, registerMovement, setCreditLimit } from "./api";
+import { subscribeToQueueChanges } from "../../shared/offline/queue";
 import type { CreditMovementKind, CreditMovementRow, CustomerAccount } from "./types";
 
 type Props = {
@@ -25,9 +26,21 @@ export function CustomerCreditModal({ account, isAdmin, onClose, onChanged }: Pr
   const [message, setMessage] = useState<{ tone: "ok" | "error"; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
 
+  // El movimiento se guarda en la cola y llega a la nube después: el historial se vuelve a pedir
+  // cada vez que la cola cambia. Antes sólo se cargaba al abrir y el movimiento recién guardado
+  // no aparecía hasta cerrar y reabrir la cuenta, aunque el saldo ya había cambiado.
   useEffect(() => {
-    loadMovements(account.id).then(setHistory).catch((err: unknown) =>
-      setHistoryError(err instanceof Error ? err.message : "Historial no disponible sin conexión."));
+    let stale = false;
+    const load = () => {
+      loadMovements(account.id)
+        .then((rows) => { if (!stale) { setHistory(rows); setHistoryError(null); } })
+        .catch((err: unknown) => {
+          if (!stale) setHistoryError(err instanceof Error ? err.message : "Historial no disponible sin conexión.");
+        });
+    };
+    load();
+    const unsubscribe = subscribeToQueueChanges(load);
+    return () => { stale = true; unsubscribe(); };
   }, [account.id]);
 
   async function submit(event: FormEvent) {
