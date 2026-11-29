@@ -1,4 +1,4 @@
-import type { Session } from "@supabase/supabase-js";
+import { isAuthRetryableFetchError, type Session } from "@supabase/supabase-js";
 import { getSupabase } from "../supabase/client";
 import { parseRole, type Profile } from "./roles";
 
@@ -33,6 +33,15 @@ export function storeLastProfile(profile: Profile | null, storage: ProfileStorag
     if (profile?.active) storage?.setItem(LAST_PROFILE_KEY, JSON.stringify(profile));
     else storage?.removeItem(LAST_PROFILE_KEY);
   } catch { /* sin almacenamiento: se verifica antes de dibujar, como siempre */ }
+}
+
+/**
+ * La sesión no se pudo verificar por falta de red (no porque sea inválida). Con el token vencido
+ * y sin conexión, getSession() intenta renovarlo, falla y devuelve error: antes eso mandaba a
+ * la caja al login después de una hora sin internet, justo cuando más hace falta vender.
+ */
+export function isOfflineAuthError(error: unknown, online: boolean = typeof navigator === "undefined" ? true : navigator.onLine): boolean {
+  return !online || isAuthRetryableFetchError(error);
 }
 
 export async function currentSession(): Promise<Session | null> {

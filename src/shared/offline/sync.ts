@@ -89,8 +89,22 @@ export function synchronizePendingOperations(options: SyncOptions = {}): Promise
   return inFlight;
 }
 
+/**
+ * Sin sesión (pantalla de login, o después de salir) la base contesta 42501 a todo, y eso se
+ * tomaba como rechazo definitivo: las ventas pendientes quedaban «requieren atención» hasta un
+ * cierre de turno. Se espera a que alguien ingrese.
+ */
+async function hasSession(): Promise<boolean> {
+  try {
+    const { data } = await getSupabase().auth.getSession();
+    return Boolean(data.session);
+  } catch {
+    return false;
+  }
+}
+
 async function runSynchronization(retryRejected: boolean): Promise<SyncResult> {
-  if (!navigator.onLine) return { synchronized: 0, failed: 0, rejected: 0 };
+  if (!navigator.onLine || !(await hasSession())) return { synchronized: 0, failed: 0, rejected: 0 };
 
   for (const step of preSyncSteps) {
     try {

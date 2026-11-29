@@ -38,7 +38,8 @@ const NAV: NavItem[] = [
   { id: "admin", href: "/admin.html", label: "Administración", short: "Admin", icon: "admin_panel_settings", adminOnly: true }
 ];
 
-const leave = () => void signOut().then(() => location.assign("/"));
+// Sin conexión signOut() borra la sesión local pero devuelve error: igual hay que ir al login.
+const leave = () => void signOut().catch(() => undefined).finally(() => location.assign("/"));
 
 /**
  * Marco de todas las páginas (RNF-06/RNF-08): barra lateral de 240 px, cabecera de vidrio
