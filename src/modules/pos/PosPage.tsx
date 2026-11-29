@@ -3,6 +3,7 @@ import { Badge, Button, EmptyState, Icon, Message, Modal, Options, SelectField, 
 import { enqueueOperation, pendingOperations } from "../../shared/offline/queue";
 import { getSupabase } from "../../shared/supabase/client";
 import { checkGranelStock } from "./granelStock";
+import { expiredNotice, loadExpiredStock, localToday } from "./expiredStock";
 import { synchronizePendingOperations } from "../../shared/offline/sync";
 import { useCatalog } from "../catalog/useCatalog";
 import { lookupBarcode, pricePerKilo, searchEntries, toPosEntries } from "./catalogLookup";
@@ -235,6 +236,20 @@ function Register({ shift: initialShift, onClosed }: { shift: CurrentShift; onCl
   }, [initialShift.persisted, refreshShift]);
 
   const total = cartTotal(lines);
+
+  // Lote vencido: avisa en la caja sin frenar la venta. Depende de qué hay en el ticket, no de las cantidades.
+  const [expired, setExpired] = useState<Map<string, string>>(new Map());
+  const ticketIds = [...new Set(lines.map((line) => line.entry.presentationId))].sort().join(",");
+  const saleBranchId = shift.branchId ?? workingBranchId ?? null;
+  useEffect(() => {
+    if (!ticketIds || !navigator.onLine) return setExpired(new Map());
+    let stale = false;
+    void loadExpiredStock(getSupabase(), ticketIds.split(","), saleBranchId, localToday()).then((found) => {
+      if (!stale) setExpired(found);
+    });
+    return () => { stale = true; };
+  }, [ticketIds, saleBranchId]);
+  const expiredText = expiredNotice(lines, expired);
   const results = /^\d+$/.test(query.trim()) ? [] : searchEntries(entries, query);
 
   const focusScan = () => requestAnimationFrame(() => scanRef.current?.focus());
@@ -314,8 +329,11 @@ function Register({ shift: initialShift, onClosed }: { shift: CurrentShift; onCl
   const itemCount = lines.reduce((sum, line) => sum + (line.weight === undefined ? line.quantity : 1), 0);
   const itemText = itemCount === 1 ? "1 artículo" : `${itemCount} artículos`;
   const canCharge = lines.length > 0 && !(method === "credit" && !customer);
-  const feedbackMessage = feedback
+  const feedbackNode = feedback
     ? <Message tone={feedback.tone === "ok" ? "exito" : "error"}>{feedback.text}</Message>
+    : null;
+  const feedbackMessage = (feedbackNode || expiredText)
+    ? <>{feedbackNode}{expiredText && <Message tone="aviso">{expiredText}</Message>}</>
     : null;
 
   return (
