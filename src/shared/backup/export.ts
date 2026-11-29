@@ -22,6 +22,7 @@ export const TABLES_TO_BACKUP = [
   "suppliers",
   "products",
   "product_labels",
+  "showcase_items",
   "product_presentations",
   "price_update_batches",
   "product_price_history",

@@ -67,3 +67,8 @@
   .admin__contenido .carta--sin-relleno > .lista--plana > li,
   .admin__contenido .carta--sin-relleno > .relleno { padding-inline: var(--esp-m); }
 }
+
+/* Vitrinas del sitio: foto chica del producto en cada fila. */
+.vitrina-admin__fila { flex-wrap: wrap; }
+.vitrina-admin__foto { flex: 0 0 auto; width: 56px; height: 56px; object-fit: contain; border-radius: var(--radio-control); background: var(--boton-secundario-fondo); }
+.vitrina-admin__acciones { flex-wrap: nowrap; }
