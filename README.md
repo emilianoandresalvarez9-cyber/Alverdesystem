@@ -6,7 +6,7 @@ Sistema web de gestión para dietética, según `requisitos-sistema-dietetica.md
 Reglas para agentes: `AGENTS.md`.
 
 Páginas: `/` (ingreso), `/catalog.html`, `/pos.html` (caja), `/customers.html` (clientes y fiado),
-`/admin.html` (solo administradora) y `/precios.html` (sitio público: lista de precios y disponibilidad en vivo, sin iniciar sesión).
+`/admin.html` (solo administradora). El sitio público de la dietética (lista de precios en vivo) es otro proyecto: [alverde-sitio](https://github.com/emilianoandresalvarez9-cyber/alverde-sitio), publicado en https://alverde-sitio.pages.dev; lee esta base sólo por `public_branches` y `public_price_list`, que son el contrato entre los dos (no cambiar sus columnas sin cambiar el sitio).
 
 ## Qué ya está resuelto
 
