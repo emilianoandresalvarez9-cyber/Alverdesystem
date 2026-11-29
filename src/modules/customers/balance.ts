@@ -19,13 +19,19 @@ export type PendingInfo = {
   newAccounts: CustomerAccount[];
 };
 
-export function pendingDeltas(operations: QueuedOperation[]): PendingInfo {
+/**
+ * `since`: cuándo se bajó la copia de saldos que se usa. Lo que este equipo envió después no está
+ * en esa copia: sin conexión, antes se perdía y el aviso de tope dejaba pasar ventas fiadas.
+ * Lo que la base rechazó para siempre no cambia el saldo: no existe en la nube.
+ */
+export function pendingDeltas(operations: QueuedOperation[], since?: string | null): PendingInfo {
   const cents = new Map<string, number>();
   const add = (customerId: string, value: number) => cents.set(customerId, (cents.get(customerId) ?? 0) + toCents(value));
   const newAccounts: CustomerAccount[] = [];
 
   for (const operation of operations) {
-    if (operation.syncedAt) continue;
+    const notInCopy = !operation.syncedAt || (since ? operation.syncedAt > since : false);
+    if (!notInCopy || operation.retryable === false) continue;
     if (operation.kind === "credit_movement") {
       const payload = operation.payload as unknown as CreditMovementPayload;
       if (payload.customerId) add(payload.customerId, movementDelta(payload));
@@ -56,7 +62,9 @@ export function withPending(accounts: CustomerAccount[], pending: PendingInfo): 
     const extra = pending.deltas.get(account.id);
     return extra ? { ...account, balance: (toCents(account.balance) + toCents(extra)) / 100 } : account;
   });
-  return [...combined, ...pending.newAccounts];
+  // Un alta que ya llegó a la nube (aunque la respuesta se haya perdido) no se muestra dos veces.
+  const known = new Set(accounts.map((account) => account.id));
+  return [...combined, ...pending.newAccounts.filter((account) => !known.has(account.id))];
 }
 
 /** RF-47: el tope lo define la dueña; el sistema solo avisa si una venta lo supera. */

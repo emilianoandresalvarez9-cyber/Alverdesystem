@@ -40,6 +40,10 @@ export function QuickRestock({ onSuccess }: QuickRestockProps) {
     return watchStockOperationSync(pendingFeedbackId, () => {
       setSuccessMsg("Ingreso sincronizado correctamente.");
       setPendingFeedbackId(null);
+    }, (reason) => {
+      setSuccessMsg(null);
+      setPendingFeedbackId(null);
+      setError(`El ingreso no se guardó en la nube: ${reason}`);
     });
   }, [pendingFeedbackId]);
 

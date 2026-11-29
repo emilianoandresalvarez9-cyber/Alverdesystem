@@ -112,6 +112,10 @@ export function FractioningModal({ originLot, open, onClose, onSuccess }: Fracti
       setStatusMessage("Fraccionamiento sincronizado correctamente.");
       setPendingFeedbackId(null);
       onClose();
+    }, (reason) => {
+      setStatusMessage(null);
+      setPendingFeedbackId(null);
+      setError(`No se guardó en la nube: ${reason}`);
     });
   }, [pendingFeedbackId, onClose]);
 

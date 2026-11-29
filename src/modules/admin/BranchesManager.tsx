@@ -1,4 +1,5 @@
 import { type FormEvent, useCallback, useEffect, useState } from "react";
+import { notifyBranchesChanged } from "../../shared/branch/BranchContext";
 import { getSupabase } from "../../shared/supabase/client";
 import { Badge, Button, EmptyState, Message, Modal, SelectField, TextField, useCompact } from "../../shared/ui";
 import { useCurrentProfile } from "../../shared/auth/AuthGate";
@@ -37,10 +38,13 @@ export function BranchesManager() {
 
   useEffect(() => { void load(); }, [load]);
 
-  async function run(action: () => PromiseLike<{ error: { message: string; code?: string | null } | null }>) {
+  /** true si salió bien: los formularios se vacían o cierran sólo en ese caso. */
+  async function run(action: () => PromiseLike<{ error: { message: string; code?: string | null } | null }>): Promise<boolean> {
     // El error se muestra después de recargar: load() limpia el anterior.
     const message = await runAndReload(action, load);
     if (message) setError(message);
+    else notifyBranchesChanged();
+    return !message;
   }
 
   if (loading) {
@@ -79,8 +83,7 @@ export function BranchesManager() {
                 {editingId === branch.id && (
                   <EditBranchForm branch={branch} onCancel={() => setEditingId(null)}
                     onSave={async (changes) => {
-                      await run(() => getSupabase().from("branches").update(changes).eq("id", branch.id));
-                      setEditingId(null);
+                      if (await run(() => getSupabase().from("branches").update(changes).eq("id", branch.id))) setEditingId(null);
                     }} />
                 )}
                 {own.length === 0 ? (
@@ -159,11 +162,28 @@ function StaffBranches({ branches }: { branches: Branch[] }) {
     setError(null);
     setSaved(null);
     setBusy(true);
-    const { error: err } = await getSupabase().from("profiles").update({ active }).eq("id", person.id);
+    const sb = getSupabase();
+    const { error: err } = await sb.from("profiles").update({ active }).eq("id", person.id);
+    if (err) {
+      setBusy(false);
+      setConfirming(null);
+      return setError(err.message);
+    }
+    // Un turno abierto de alguien dado de baja dejaba la caja ocupada para siempre (nadie más
+    // podía abrir turno ahí). Se cierra; la base calcula el efectivo esperado. Lo que esa persona
+    // tenga sin enviar llega igual y queda marcado para revisión (venta con turno cerrado).
+    let shiftNote = "";
+    if (!active) {
+      const { data: closedShifts, error: shiftError } = await sb.from("cash_shifts")
+        .update({ status: "closed", closed_at: new Date().toISOString() })
+        .eq("user_id", person.id).eq("status", "open")
+        .select("id");
+      if (shiftError) shiftNote = ` No se pudo cerrar su turno abierto: ${shiftError.message}. Cerralo antes de usar esa caja.`;
+      else if (closedShifts && closedShifts.length > 0) shiftNote = " Tenía un turno abierto: quedó cerrado (sin efectivo contado); revisalo en Reportes → Turnos.";
+    }
     setBusy(false);
     setConfirming(null);
-    if (err) return setError(err.message);
-    setSaved(active ? `${person.display_name} ya puede entrar.` : `${person.display_name} quedó dado de baja: ya no puede entrar ni operar.`);
+    setSaved(active ? `${person.display_name} ya puede entrar.` : `${person.display_name} quedó dado de baja: ya no puede entrar ni operar.${shiftNote}`);
     await load();
   }
 
@@ -306,13 +326,13 @@ function EditBranchForm({ branch, onSave, onCancel }: {
   );
 }
 
-function NewBranchForm({ onCreate }: { onCreate: (name: string, address: string) => Promise<void> }) {
+function NewBranchForm({ onCreate }: { onCreate: (name: string, address: string) => Promise<boolean> }) {
   const [name, setName] = useState("");
   const [address, setAddress] = useState("");
   async function submit(event: FormEvent) {
     event.preventDefault();
     if (!name.trim()) return;
-    await onCreate(name.trim(), address.trim());
+    if (!(await onCreate(name.trim(), address.trim()))) return;
     setName("");
     setAddress("");
   }
@@ -328,12 +348,12 @@ function NewBranchForm({ onCreate }: { onCreate: (name: string, address: string)
   );
 }
 
-function NewRegisterForm({ branchName, onCreate }: { branchName: string; onCreate: (name: string) => Promise<void> }) {
+function NewRegisterForm({ branchName, onCreate }: { branchName: string; onCreate: (name: string) => Promise<boolean> }) {
   const [name, setName] = useState("");
   async function submit(event: FormEvent) {
     event.preventDefault();
     if (!name.trim()) return;
-    await onCreate(name.trim());
+    if (!(await onCreate(name.trim()))) return;
     setName("");
   }
   return (
