@@ -83,13 +83,16 @@ export class BackupService {
    * duplicados al enviarlas. Se puede repetir con el mismo archivo sin efecto.
    */
   public async mergePendingOperations(fileContent: string): Promise<{ added: number; skipped: number }> {
-    let backup: BackupData;
+    let backup: BackupData & { pendingOperations?: unknown };
     try {
-      backup = JSON.parse(fileContent) as BackupData;
+      backup = JSON.parse(fileContent) as BackupData & { pendingOperations?: unknown };
     } catch {
       throw new Error("El archivo no es un respaldo válido (no es JSON).");
     }
-    const incoming = backup?.data?.[OPERATIONS_STORE];
+    // Dos formatos: el respaldo del cierre (data.operations) y la segunda copia automática de la
+    // carpeta elegida (pendingOperations, offline/backup.ts). Antes la segunda copia, que es la que
+    // existe para recuperar ventas de un equipo perdido, se rechazaba.
+    const incoming = backup?.data?.[OPERATIONS_STORE] ?? backup?.pendingOperations;
     if (!Array.isArray(incoming)) throw new Error("El archivo no contiene operaciones de la cola.");
     const operations = incoming.filter(
       (item): item is { localId: string } =>

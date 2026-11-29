@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { BackupService } from "./backupService";
 import { TABLES_TO_BACKUP } from "./export";
 import { enqueueOperation, pendingOperations, readSetting, resetOfflineStorageForTests, writeSetting } from "../offline/queue";
+import { writePendingOperationsBackup } from "../offline/backup";
 
 describe("recuperar operaciones desde un respaldo (T-09) sin perder las del equipo", () => {
   afterEach(async () => {
@@ -28,6 +29,28 @@ describe("recuperar operaciones desde un respaldo (T-09) sin perder las del equi
 
     // Recuperar dos veces el mismo archivo no duplica.
     expect(await service.mergePendingOperations(respaldo)).toEqual({ added: 0, skipped: 1 });
+  });
+
+  it("acepta la segunda copia automática de la carpeta elegida", async () => {
+    const perdida = await enqueueOperation({ kind: "sale", payload: { totalAmount: 100 } });
+    let written = "";
+    const directory = {
+      queryPermission: async () => "granted" as PermissionState,
+      getFileHandle: async () => ({
+        createWritable: async () => ({
+          write: async (content: string) => { written = content; },
+          close: async () => undefined,
+          abort: async () => undefined
+        })
+      })
+    };
+    await writePendingOperationsBackup(directory, await pendingOperations());
+
+    // El equipo se pierde: otro equipo recupera la venta desde ese archivo.
+    await resetOfflineStorageForTests();
+    await enqueueOperation({ kind: "sale", payload: { totalAmount: 250 } });
+    expect(await new BackupService().mergePendingOperations(written)).toEqual({ added: 1, skipped: 0 });
+    expect((await pendingOperations()).map((o) => o.localId)).toContain(perdida.localId);
   });
 
   it("rechaza archivos que no son respaldos", async () => {
