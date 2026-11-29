@@ -9,7 +9,8 @@ const db = vi.hoisted(() => {
     upserts: [] as Record<string, unknown>[],
     invoices: [] as Record<string, unknown>[],
     rpcs: [] as unknown[],
-    invoked: [] as string[]
+    invoked: [] as string[],
+    invokeError: null as { message: string } | null
   };
   const builder = (table: string) => {
     const b = {
@@ -23,7 +24,10 @@ const db = vi.hoisted(() => {
   return { state, client: {
     from: builder,
     rpc: async (...args: unknown[]) => { state.rpcs.push(args); return { error: null }; },
-    functions: { invoke: async (name: string) => { state.invoked.push(name); return { data: { authorized: 1, rejected: 0, retried: 0 }, error: null }; } }
+    functions: { invoke: async (name: string) => {
+      state.invoked.push(name);
+      return state.invokeError ? { data: null, error: state.invokeError } : { data: { authorized: 1, rejected: 0, retried: 0 }, error: null };
+    } }
   } };
 });
 
@@ -45,6 +49,7 @@ beforeEach(async () => {
   db.state.invoices = [];
   db.state.rpcs = [];
   db.state.invoked = [];
+  db.state.invokeError = null;
   container = document.createElement("div");
   document.body.appendChild(container);
   root = createRoot(container);
@@ -129,6 +134,16 @@ describe("Facturación: emitir sin esperar al cron", () => {
     await flush();
     expect(db.state.invoked).toEqual(["arca-facturar"]);
     expect(container.textContent).toContain("Emitidas: 1. Rechazadas: 0.");
+  });
+
+  it("si la función no responde, lo dice (no queda como si no hubiera pasado nada)", async () => {
+    db.state.invoices = [{ id: "f1", status: "pending", voucher_type: 11, point_of_sale: 3, voucher_number: null, total_amount: 2400, last_error: null, created_at: "2026-11-29T15:00:00Z", environment: "homologacion" }];
+    db.state.invokeError = { message: "Failed to send a request to the Edge Function" };
+    await render();
+    const button = [...container.querySelectorAll("button")].find((b) => b.textContent?.includes("Emitir pendientes ahora"))!;
+    await act(async () => { button.click(); });
+    await flush();
+    expect(container.textContent).toContain("No se pudo hablar con la función de facturación: Failed to send a request to the Edge Function");
   });
 
   it("sin pendientes no ofrece emitir", async () => {

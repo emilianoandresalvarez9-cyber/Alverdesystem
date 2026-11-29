@@ -150,11 +150,13 @@ function InvoicesList() {
     setError("");
     setRunning(true);
     const { data, error: err } = await getSupabase().functions.invoke<{ authorized?: number; rejected?: number; retried?: number; skipped?: string }>("arca-facturar");
+    // Primero se recarga la lista: load() limpia el error, y antes borraba el aviso de que la
+    // función no respondió (el botón parecía no hacer nada).
+    await load();
     setRunning(false);
     if (err) setError(`No se pudo hablar con la función de facturación: ${err.message}`);
     else if (data?.skipped) setSaved("Ya hay una emisión en curso. Probá de nuevo en un minuto.");
     else setSaved(`Emitidas: ${data?.authorized ?? 0}. Rechazadas: ${data?.rejected ?? 0}. Para reintentar: ${data?.retried ?? 0}.`);
-    await load();
   }
 
   async function retry(row: InvoiceRow) {

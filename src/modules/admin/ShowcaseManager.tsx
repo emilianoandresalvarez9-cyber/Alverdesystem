@@ -158,6 +158,11 @@ export function ShowcaseManager() {
                     });
                     if (err) {
                       await removePhotos([path]);
+                      // Tope de la base (otra pestaña ya completó la vitrina): se recarga para mostrarla llena.
+                      if (err.code === "23514" && err.message.includes("ya tiene")) {
+                        await load();
+                        throw new Error(`${section.label} ya tiene ${SHOWCASE_LIMIT} productos (se agregó uno desde otra pantalla): sacá uno antes de agregar otro.`);
+                      }
                       throw new Error(err.message);
                     }
                     return `${nameOf(productId)} quedó en ${section.label}.`;
