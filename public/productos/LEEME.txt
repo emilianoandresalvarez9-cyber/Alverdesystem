@@ -1,0 +1,11 @@
+Fotos de los productos destacados del sitio público (/precios.html).
+
+Guardá acá una foto por producto, en formato WebP, cuadrada (por ejemplo 800 x 800) y con estos nombres:
+
+  franui.webp
+  jugo-estancia-los-naranjos.webp
+  tofu-tofu-mania.webp
+  leche-de-almendras-pampa-vida.webp
+
+Si el archivo existe, el sitio muestra la foto. Si no, muestra una ilustración.
+Usá fotos propias o las que te autorice el fabricante o el distribuidor.
