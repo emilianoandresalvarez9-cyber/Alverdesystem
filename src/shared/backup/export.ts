@@ -5,6 +5,11 @@ export interface BackupData {
   timestamp: string;
   version: string;
   tables: Record<string, Record<string, unknown>[]>;
+  /**
+   * Tablas de la lista que la base no tiene (por ejemplo, el sitio se publicó antes de aplicar la
+   * migración que las crea). La copia sale igual, con las demás, y estas quedan anotadas.
+   */
+  missingTables?: string[];
 }
 
 /**
@@ -54,6 +59,22 @@ const PRIMARY_KEYS: Record<string, string[]> = {
 
 export const BACKUP_PAGE_SIZE = 1000;
 
+/** Error al leer una tabla, con el código que devolvió la base (o PostgREST). */
+export class TableReadError extends Error {
+  constructor(readonly table: string, detail: string, readonly code?: string) {
+    super(`${table}: ${detail}`);
+    this.name = "TableReadError";
+  }
+}
+
+/**
+ * La tabla no existe en la base: PostgREST responde PGRST205 («Could not find the table … in the
+ * schema cache») y PostgreSQL 42P01. Cualquier otro error (permisos, red) sigue cortando la copia.
+ */
+export function isMissingTable(error: unknown): boolean {
+  return error instanceof TableReadError && (error.code === "PGRST205" || error.code === "42P01");
+}
+
 /**
  * Todas las filas de una tabla. Supabase devuelve como mucho 1000 filas por pedido (max_rows) y una
  * copia de `select("*")` salía cortada sin aviso. Se pide por páginas ordenadas por la clave primaria
@@ -65,7 +86,7 @@ export async function fetchAllRows(client: SupabaseClient, table: string, pageSi
     let query = client.from(table).select("*");
     for (const column of PRIMARY_KEYS[table] ?? ["id"]) query = query.order(column, { ascending: true });
     const { data, error } = await query.range(rows.length, rows.length + pageSize - 1);
-    if (error) throw new Error(`${table}: ${error.message}`);
+    if (error) throw new TableReadError(table, error.message, error.code);
     if (!data || data.length === 0) return rows;
     rows.push(...(data as Record<string, unknown>[]));
   }
@@ -83,14 +104,21 @@ export async function generateFullBackup(): Promise<BackupData> {
     tables: {}
   };
 
+  const missing: string[] = [];
   for (const table of TABLES_TO_BACKUP) {
     try {
       backup.tables[table] = await fetchAllRows(supabase, table);
     } catch (error) {
+      // Una tabla nueva cuya migración todavía no se aplicó no tiene que dejar al local sin copia.
+      if (isMissingTable(error)) {
+        missing.push(table);
+        continue;
+      }
       throw new Error(`Fallo critico exportando la tabla ${error instanceof Error ? error.message : table}`);
     }
   }
 
+  if (missing.length > 0) backup.missingTables = missing;
   return backup;
 }
 

@@ -5,7 +5,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
  * filas (Supabase corta en 1000 por defecto) y respeta order + range.
  */
 const server = vi.hoisted(() => {
-  const state = { tables: {} as Record<string, Record<string, unknown>[]>, maxRows: 1000, requests: 0, failOn: "" };
+  const state = { tables: {} as Record<string, Record<string, unknown>[]>, maxRows: 1000, requests: 0, failOn: "", absent: [] as string[] };
   const client = {
     from(table: string) {
       const orders: string[] = [];
@@ -16,6 +16,7 @@ const server = vi.hoisted(() => {
         range: (from: number, to: number) => { range = [from, to]; return builder; },
         then: <T,>(resolve: (value: unknown) => T) => {
           state.requests += 1;
+          if (state.absent.includes(table)) return Promise.resolve({ data: null, error: { code: "PGRST205", message: `Could not find the table 'public.${table}' in the schema cache` } }).then(resolve);
           if (table === state.failOn) return Promise.resolve({ data: null, error: { message: "permission denied" } }).then(resolve);
           const rows = [...(state.tables[table] ?? [])].sort((a, b) => {
             for (const column of orders) {
@@ -45,6 +46,7 @@ beforeEach(() => {
   server.state.maxRows = 1000;
   server.state.requests = 0;
   server.state.failOn = "";
+  server.state.absent = [];
 });
 
 describe("RF-41: el respaldo trae todas las filas, no sólo las primeras 1000", () => {
@@ -75,5 +77,19 @@ describe("RF-41: el respaldo trae todas las filas, no sólo las primeras 1000", 
   it("si una tabla falla, la copia falla nombrándola en vez de salir incompleta", async () => {
     server.state.failOn = "stock_movements";
     await expect(generateFullBackup()).rejects.toThrow("stock_movements: permission denied");
+  });
+
+  it("si falta una tabla en la base, la copia sale igual con las demás y la anota", async () => {
+    server.state.absent = ["showcase_items"];
+    server.state.tables.products = rows(3);
+    const backup = await generateFullBackup();
+    expect(backup.missingTables).toEqual(["showcase_items"]);
+    expect(backup.tables.showcase_items).toBeUndefined();
+    expect(backup.tables.products).toHaveLength(3);
+    expect(backup.tables.audit_history).toEqual([]);
+  });
+
+  it("con todas las tablas presentes no anota faltantes", async () => {
+    expect((await generateFullBackup()).missingTables).toBeUndefined();
   });
 });
