@@ -1,4 +1,4 @@
-import { useId, forwardRef } from "react";
+import { useId, useRef, forwardRef } from "react";
 import type { InputHTMLAttributes, ForwardedRef } from "react";
 import { Icon, type IconName } from "./Icon";
 
@@ -23,10 +23,22 @@ export type TextFieldProps = InputHTMLAttributes<HTMLInputElement> & {
  * Campo del sistema: etiqueta arriba, entrada de 44 px, ayuda o error abajo.
  * `className` va al contenedor `.campo`.
  */
+/**
+ * Un importe o cantidad que ya trae un valor («1», «0») se reemplaza al escribir: al entrar al
+ * campo se selecciona todo. Sin esto, tocar el campo y tipear 24 sobre un «1» dejaba 241.
+ * Devuelve true si seleccionó, para que el clic que dio el foco no deshaga la selección.
+ */
+export function selectFilledValue(input: Pick<HTMLInputElement, "value" | "select">): boolean {
+  if (input.value === "") return false;
+  input.select();
+  return true;
+}
+
 export const TextField = forwardRef<HTMLInputElement, TextFieldProps>(function TextField(
-  { label, help, error, icon, suffix, numeric, hideLabel, id, className, ...rest },
+  { label, help, error, icon, suffix, numeric, hideLabel, id, className, onFocus, onMouseUp, ...rest },
   ref: ForwardedRef<HTMLInputElement>
 ) {
+  const keepSelection = useRef(false);
   const autoId = useId();
   const inputId = id ?? autoId;
   const descriptionId = `${inputId}-desc`;
@@ -42,6 +54,15 @@ export const TextField = forwardRef<HTMLInputElement, TextFieldProps>(function T
           aria-invalid={error ? true : undefined}
           aria-describedby={described ? descriptionId : undefined}
           {...rest}
+          onFocus={(event) => {
+            if (numeric) keepSelection.current = selectFilledValue(event.currentTarget);
+            onFocus?.(event);
+          }}
+          onMouseUp={(event) => {
+            if (keepSelection.current) event.preventDefault();
+            keepSelection.current = false;
+            onMouseUp?.(event);
+          }}
         />
         {suffix ? <span className="entrada__sufijo">{suffix}</span> : null}
       </div>
