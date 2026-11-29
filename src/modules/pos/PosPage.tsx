@@ -575,9 +575,11 @@ function CustomerPicker({ selected, onSelect, saleTotal }: {
   const blockRef = useRef<HTMLDivElement>(null);
   const listRef = useRef<HTMLUListElement>(null);
   const selectedId = selected?.id ?? null;
+  // Con el buscador vacío hay coincidencias pero la lista no se dibuja: cuenta sólo lo que se ve.
+  const shown = text ? matches.length : 0;
   useEffect(() => {
     (listRef.current ?? blockRef.current)?.scrollIntoView?.({ block: "nearest" });
-  }, [selectedId, matches.length]);
+  }, [selectedId, shown]);
 
   if (selected) {
     const over = exceedsLimit(selected, saleTotal);
