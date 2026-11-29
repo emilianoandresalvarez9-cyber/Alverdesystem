@@ -54,7 +54,8 @@ export function localToday(now: Date = new Date()): string {
 }
 
 /**
- * Lotes vencidos de lo que está en el ticket. Sin conexión o si la consulta falla devuelve un
+ * Lotes vencidos de lo que está en el ticket. No filtra por `status`: la venta descuenta de
+ * cualquier lote con cantidad, así que el aviso mira lo mismo; lo agotado sale por cantidad. Sin conexión o si la consulta falla devuelve un
  * mapa vacío: el aviso es una ayuda, no frena la venta.
  */
 export async function loadExpiredStock(
@@ -64,8 +65,7 @@ export async function loadExpiredStock(
   const { data, error } = await client
     .from("employee_stock_lots")
     .select("presentation_id, branch_id, current_quantity, effective_expiry_date")
-    .in("presentation_id", presentationIds)
-    .eq("status", "open");
+    .in("presentation_id", presentationIds);
   if (error || !data) return new Map();
   return expiredByPresentation(data, branchId, today);
 }
