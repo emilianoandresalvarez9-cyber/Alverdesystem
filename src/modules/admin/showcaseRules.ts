@@ -60,8 +60,8 @@ export function photoProblem(file: { type: string; size: number }): string | nul
 }
 
 /** Dónde se guarda la foto: una carpeta por producto y un nombre nuevo por cada subida. */
-export function photoPath(productId: string, now: number): string {
-  return `${productId.toLowerCase()}/${now}.webp`;
+export function photoPath(productId: string, now: number, extension: "webp" | "jpg" = "webp"): string {
+  return `${productId.toLowerCase()}/${now}.${extension}`;
 }
 
 /** Texto limpio para guardar: sin espacios de más; vacío es sin texto. */

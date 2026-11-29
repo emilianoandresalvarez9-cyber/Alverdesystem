@@ -139,7 +139,7 @@ export async function shiftSummary(shift: CurrentShift): Promise<ShiftSummary> {
 }
 
 export type CloseResult =
-  | { closed: true; summary: ShiftSummary; expectedCash: number; countedCash: number | null; backupError?: string }
+  | { closed: true; summary: ShiftSummary; expectedCash: number; countedCash: number | null; countedNotSaved?: boolean; backupError?: string }
   | { closed: false; summary: ShiftSummary; reason: string };
 
 /**
@@ -191,13 +191,16 @@ export async function closeShift(userId: string, countedCash: number | null = nu
   const localExpected = shift.initialBalance + summary.byMethod.cash.total;
   const { data: closedRow, error } = await getSupabase()
     .from("cash_shifts")
-    .update({ status: "closed", closed_at: new Date().toISOString(), final_balance: localExpected, counted_cash: countedCash })
+    // El contado va sólo si se escribió: un cierre sin contar no depende de esa columna.
+    .update({ status: "closed", closed_at: new Date().toISOString(), final_balance: localExpected, ...(countedCash === null ? {} : { counted_cash: countedCash }) })
     .eq("id", shift.id)
-    .select("final_balance")
+    .select("final_balance, counted_cash")
     .maybeSingle();
   if (error) return { closed: false, summary, reason: `No se pudo cerrar el turno: ${error.message}` };
   // Sin fila (por ejemplo, administración ya lo cerró) se libera la caja igual, como antes.
   const expectedCash = closedRow?.final_balance == null ? localExpected : Number(closedRow.final_balance);
+  // Si el turno ya estaba cerrado (no volvió fila) el contado no quedó guardado: se avisa.
+  const countedNotSaved = countedCash !== null && (closedRow?.counted_cash == null || Number(closedRow.counted_cash) !== countedCash);
 
   let backupError: string | undefined;
   try {
@@ -208,5 +211,5 @@ export async function closeShift(userId: string, countedCash: number | null = nu
   }
 
   await writeSetting(shiftKey(userId), undefined);
-  return { closed: true, summary, expectedCash, countedCash, ...(backupError ? { backupError } : {}) };
+  return { closed: true, summary, expectedCash, countedCash, ...(countedNotSaved ? { countedNotSaved } : {}), ...(backupError ? { backupError } : {}) };
 }

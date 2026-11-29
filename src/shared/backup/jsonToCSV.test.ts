@@ -20,7 +20,7 @@ describe("jsonToCSV (RF-43, C-02): CSV que Excel en español abre en columnas", 
 
   it("escapa comillas, conserva el punto y coma dentro de la celda y deja vacíos los nulos", () => {
     const body = csv.slice(1);
-    expect(body).toContain('"1";"Almacén ""El Brote""";"1500.5";"";"[""a"",""b""]"');
+    expect(body).toContain('"1";"Almacén ""El Brote""";"1500,5";"";"[""a"",""b""]"');
     expect(body).toContain('"2";"Yerba; con punto y coma";"0";"línea 1\nlínea 2";""');
   });
 
@@ -51,5 +51,26 @@ describe("jsonToCSV: fechas y códigos que Excel no arruina", () => {
 
   it("un código vacío queda vacío", () => {
     expect(jsonToCSV([{ internal_barcode: "" }])).toContain('\r\n""');
+  });
+});
+
+describe("jsonToCSV: lo que Excel en español leería mal", () => {
+  it("los decimales van con coma", () => {
+    expect(jsonToCSV([{ price: 1234.5, qty: -2 }])).toContain('"1234,5";"-2"');
+  });
+
+  it("el teléfono va como texto para no perder el 0", () => {
+    expect(jsonToCSV([{ phone: "01168032383" }])).toContain('"=""01168032383"""');
+  });
+
+  it("un texto que empieza como fórmula no se ejecuta", () => {
+    const csv = jsonToCSV([{ name: "=HYPERLINK(\"http://x\")", note: "@SUM(A1)", other: "-5 kg" }]);
+    expect(csv).toContain('"\'=HYPERLINK(""http://x"")"');
+    expect(csv).toContain('"\'@SUM(A1)"');
+    expect(csv).toContain('"\'-5 kg"');
+  });
+
+  it("un código con comillas no arma una fórmula distinta", () => {
+    expect(jsonToCSV([{ barcode: '1"&"2' }])).toContain('"=""1&2"""');
   });
 });

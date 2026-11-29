@@ -19,7 +19,9 @@ async function toWebp(file: File): Promise<Blob> {
   canvas.height = height;
   canvas.getContext("2d")!.drawImage(bitmap, 0, 0, width, height);
   bitmap.close();
-  const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/webp", 0.86));
+  // Safari puede no saber hacer WebP y devuelve PNG: entonces va en JPEG, que pesa poco igual.
+  const webp = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/webp", 0.86));
+  const blob = webp?.type === "image/webp" ? webp : await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/jpeg", 0.86));
   if (!blob) throw new Error("No se pudo preparar la foto. Probá con otra.");
   return blob;
 }
@@ -27,10 +29,18 @@ async function toWebp(file: File): Promise<Blob> {
 async function uploadPhoto(productId: string, file: File): Promise<string> {
   const problem = photoProblem(file);
   if (problem) throw new Error(problem);
-  const path = photoPath(productId, Date.now());
-  const { error } = await getSupabase().storage.from(BUCKET).upload(path, await toWebp(file), { contentType: "image/webp" });
+  const blob = await toWebp(file);
+  const path = photoPath(productId, Date.now(), blob.type === "image/jpeg" ? "jpg" : "webp");
+  const { error } = await getSupabase().storage.from(BUCKET).upload(path, blob, { contentType: blob.type });
   if (error) throw new Error(`No se pudo subir la foto: ${error.message}`);
   return path;
+}
+
+/** Borra fotos que ya no se usan. Si falla no se frena lo que se estaba haciendo: queda una foto de más. */
+async function removePhotos(paths: string[]): Promise<boolean> {
+  if (paths.length === 0) return true;
+  const { error } = await getSupabase().storage.from(BUCKET).remove(paths);
+  return !error;
 }
 
 function publicUrl(path: string): string {
@@ -61,15 +71,18 @@ export function ShowcaseManager() {
 
   useEffect(() => { void load().catch((err: unknown) => setError(err instanceof Error ? err.message : "No se pudieron cargar las vitrinas.")); }, [load]);
 
-  async function act(action: () => Promise<string>) {
+  /** Corre una acción y dice si salió bien: los formularios se vacían sólo en ese caso. */
+  async function act(action: () => Promise<string>): Promise<boolean> {
     setBusy(true);
     setError("");
     setSaved("");
     try {
       setSaved(await action());
       await load();
+      return true;
     } catch (err) {
       setError(err instanceof Error ? err.message : "No se pudo guardar.");
+      return false;
     } finally {
       setBusy(false);
     }
@@ -119,15 +132,18 @@ export function ShowcaseManager() {
                         const changes: { story: string | null; photo_path?: string } = { story: cleanStory(story) };
                         if (file) changes.photo_path = await uploadPhoto(item.product_id, file);
                         const { error: err } = await getSupabase().from("showcase_items").update(changes).eq("id", item.id);
-                        if (err) throw new Error(err.message);
-                        if (file && item.photo_path) await getSupabase().storage.from(BUCKET).remove([item.photo_path]);
-                        return `Se guardó ${nameOf(item.product_id)}.`;
+                        if (err) {
+                          if (changes.photo_path) await removePhotos([changes.photo_path]);
+                          throw new Error(err.message);
+                        }
+                        const cleaned = file && item.photo_path ? await removePhotos([item.photo_path]) : true;
+                        return `Se guardó ${nameOf(item.product_id)}.${cleaned ? "" : " La foto anterior no se pudo borrar; no afecta al sitio."}`;
                       })}
                       onRemove={() => act(async () => {
                         const { error: err } = await getSupabase().from("showcase_items").delete().eq("id", item.id);
                         if (err) throw new Error(err.message);
-                        if (item.photo_path) await getSupabase().storage.from(BUCKET).remove([item.photo_path]);
-                        return `Se sacó ${nameOf(item.product_id)} de ${section.label}.`;
+                        const cleaned = item.photo_path ? await removePhotos([item.photo_path]) : true;
+                        return `Se sacó ${nameOf(item.product_id)} de ${section.label}.${cleaned ? "" : " La foto no se pudo borrar; no afecta al sitio."}`;
                       })} />
                   ))}
                 </ul>
@@ -141,7 +157,7 @@ export function ShowcaseManager() {
                       section: section.id, product_id: productId, position: nextPosition(items, section.id), photo_path: path, story: cleanStory(story)
                     });
                     if (err) {
-                      await getSupabase().storage.from(BUCKET).remove([path]);
+                      await removePhotos([path]);
                       throw new Error(err.message);
                     }
                     return `${nameOf(productId)} quedó en ${section.label}.`;
@@ -157,7 +173,7 @@ export function ShowcaseManager() {
 
 function ShowcaseRow({ item, name, first, last, busy, onMove, onSave, onRemove }: {
   item: ShowcaseItem; name: string; first: boolean; last: boolean; busy: boolean;
-  onMove: (step: -1 | 1) => void; onSave: (story: string, file: File | null) => Promise<void>; onRemove: () => void;
+  onMove: (step: -1 | 1) => void; onSave: (story: string, file: File | null) => Promise<boolean>; onRemove: () => void;
 }) {
   const [editing, setEditing] = useState(false);
   const [story, setStory] = useState(item.story ?? "");
@@ -171,7 +187,7 @@ function ShowcaseRow({ item, name, first, last, busy, onMove, onSave, onRemove }
         <span className="lista__titulo">{name}</span>
         {!editing && <span className="lista__meta">{item.story ?? "Sin texto"}{item.photo_path ? "" : " · Sin foto: el sitio no lo muestra"}</span>}
         {editing && (
-          <form className="pila pila--s" onSubmit={async (e: FormEvent) => { e.preventDefault(); await onSave(story, file); setEditing(false); setFile(null); }}>
+          <form className="pila pila--s" onSubmit={async (e: FormEvent) => { e.preventDefault(); if (await onSave(story, file)) { setEditing(false); setFile(null); } }}>
             <TextField label="Texto" help={`Una o dos frases, sin precio. Hasta ${STORY_LIMIT} caracteres.`} maxLength={STORY_LIMIT}
               value={story} onChange={(e) => setStory(e.target.value)} />
             <label className="campo">
@@ -199,7 +215,7 @@ function ShowcaseRow({ item, name, first, last, busy, onMove, onSave, onRemove }
 
 function AddForm({ section, label, products, busy, onAdd }: {
   section: ShowcaseSection; label: string; products: ProductOption[]; busy: boolean;
-  onAdd: (productId: string, story: string, file: File) => Promise<void>;
+  onAdd: (productId: string, story: string, file: File) => Promise<boolean>;
 }) {
   const [productId, setProductId] = useState("");
   const [story, setStory] = useState("");
@@ -208,7 +224,7 @@ function AddForm({ section, label, products, busy, onAdd }: {
   async function submit(event: FormEvent) {
     event.preventDefault();
     if (!productId || !file) return;
-    await onAdd(productId, story, file);
+    if (!(await onAdd(productId, story, file))) return;
     setProductId("");
     setStory("");
     setFile(null);
