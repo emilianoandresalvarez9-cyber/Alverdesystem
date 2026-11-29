@@ -254,6 +254,7 @@
 /* ---------- Movimiento ---------- */
 @keyframes sitio-saludo { 40% { rotate: -9deg; } 70% { rotate: 6deg; } }
 @keyframes sitio-estalla { from { opacity: 0; transform: translate(0, 0) scale(0.1) rotate(0deg); } 25% { opacity: 1; } }
+@keyframes sitio-estalla-franja { from { opacity: 0; transform: translate(calc((50 - var(--zx)) * 1vw), var(--desde)) scale(0.1) rotate(0deg); } 25% { opacity: 1; } }
 @keyframes sitio-deriva { from { transform: translateY(-6px) rotate(-1.5deg); } to { transform: translateY(8px) rotate(1.5deg); } }
 @keyframes sitio-brota { from { opacity: 0; transform: scale(0); } }
 @keyframes sitio-entra { from { opacity: 0; translate: 0 26px; } to { opacity: 1; translate: 0 0; } }
@@ -262,9 +263,49 @@
 @keyframes sitio-carta { from { opacity: 0; translate: 0 14px; } }
 @keyframes sitio-destello { 0%, 35% { background-color: var(--sitio-destello); } 100% { background-color: transparent; } }
 
+/* Celular, tablet y ventanas bajas: los productos no se reparten por toda la pantalla, porque
+   terminaban encima del eslogan y de los botones. Van en dos franjas, arriba y abajo del texto;
+   si no hay alto suficiente la portada crece, pero nada se pisa. */
+@media (max-width: 1099px), (max-height: 719px) {
+  .portada {
+    --zona: clamp(104px, 21vh, 230px);
+    grid-template-columns: 100%;
+    grid-template-rows: minmax(var(--zona), 1fr) auto minmax(var(--zona), 1fr);
+    row-gap: var(--esp-m);
+    padding: var(--esp-m) var(--esp-m) var(--esp-xl);
+  }
+  .portada__estallido { display: contents; }
+  .portada__texto { grid-row: 2; grid-column: 1; }
+  .estallido {
+    grid-column: 1; justify-self: start; align-self: center;
+    position: relative; left: auto; top: auto;
+    width: auto; height: calc(var(--zona) * var(--zalto));
+    margin-left: calc(var(--zx) * 1%);
+    translate: -50% 0;
+    transform: rotate(var(--giro));
+    animation-name: sitio-estalla-franja;
+  }
+  .estallido--arriba { grid-row: 1; --desde: 30vh; }
+  .estallido--abajo { grid-row: 3; --desde: -30vh; }
+  .estallido__mueve { height: 100%; }
+  .estallido__foto { width: auto; height: 100%; }
+}
+
+/* Ventanas bajas (celular acostado, notebook chica): todo se achica con el alto para que el
+   eslogan y el botón entren en la primera pantalla. */
+@media (max-height: 719px) {
+  .portada { --zona: clamp(60px, 18vh, 150px); row-gap: var(--esp-s); padding-block: var(--esp-s) var(--esp-m); }
+  .portada__texto { gap: var(--esp-m); }
+  .portada__titulo { font-size: min(var(--sitio-display), 8vh); }
+  .portada__bajada { font-size: var(--texto-m); }
+  .portada__texto > .portada__brote { width: 12vh; height: 12vh; margin-bottom: calc(var(--esp-s) * -1); }
+}
+@media (max-height: 479px) {
+  .portada__texto > .portada__brote { display: none; }
+  .portada__accion { min-height: 44px; }
+}
+
 @media (max-width: 820px) {
-  .estallido { --tx: var(--xm); --ty: var(--ym); --w: var(--ancho-m); }
-  .portada { padding-block: calc(var(--esp-xl) * 3); }
   .sitio__nav { display: none; }
   .sitio__aviso p span + span { display: none; }
   .destacados { grid-template-columns: repeat(2, minmax(0, 1fr)); }

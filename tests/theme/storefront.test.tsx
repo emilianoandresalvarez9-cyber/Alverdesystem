@@ -205,3 +205,26 @@ describe("Sitio público: página", () => {
     expect(header.match(/brote__vena--central/g)).toHaveLength(2);
   });
 });
+
+describe("portada en pantallas chicas o bajas", () => {
+  const sheet = readFileSync("src/styles/storefront.css", "utf8");
+
+  it("reparte los productos en dos franjas, tres arriba y tres abajo del texto", () => {
+    expect(BURST_ITEMS.filter((item) => item.zone === "arriba")).toHaveLength(3);
+    expect(BURST_ITEMS.filter((item) => item.zone === "abajo")).toHaveLength(3);
+  });
+
+  it("ningún producto queda centrado fuera del ancho de la pantalla", () => {
+    for (const item of BURST_ITEMS) {
+      expect(item.zoneAt).toBeGreaterThanOrEqual(12);
+      expect(item.zoneAt).toBeLessThanOrEqual(88);
+    }
+  });
+
+  it("las franjas son filas propias de la grilla: el texto va en la del medio", () => {
+    expect(sheet).toMatch(/@media \(max-width: 1099px\), \(max-height: 719px\) \{[\s\S]*grid-template-rows: minmax\(var\(--zona\), 1fr\) auto minmax\(var\(--zona\), 1fr\)/);
+    expect(sheet).toMatch(/\.estallido--arriba \{ grid-row: 1;/);
+    expect(sheet).toMatch(/\.portada__texto \{ grid-row: 2;/);
+    expect(sheet).toMatch(/\.estallido--abajo \{ grid-row: 3;/);
+  });
+});
