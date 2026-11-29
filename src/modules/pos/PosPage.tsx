@@ -104,8 +104,13 @@ function RegisterSetup({ onAssigned }: { onAssigned: (register: RegisterOption) 
   async function confirm() {
     const register = registers?.find((r) => r.id === selected);
     if (!register) return;
-    await assignRegister(register);
-    onAssigned(register);
+    // E-05: sin esto, un error al guardar la caja no mostraba nada y el botón parecía no andar.
+    try {
+      await assignRegister(register);
+      onAssigned(register);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "No se pudo guardar la caja de este equipo.");
+    }
   }
 
   return (
@@ -650,7 +655,12 @@ function CloseShiftDialog({ shift, onCancel, onClosed }: { shift: CurrentShift; 
   const [countedText, setCountedText] = useState("");
   const counted = parseCountedCash(countedText);
 
-  useEffect(() => { void shiftSummary(shift).then(setSummary); }, [shift]);
+  const [summaryError, setSummaryError] = useState("");
+  // E-05: si no se puede leer el resumen del equipo, se avisa en vez de quedar «Calculando…» para siempre.
+  useEffect(() => {
+    void shiftSummary(shift).then(setSummary).catch((err: unknown) =>
+      setSummaryError(err instanceof Error ? err.message : "No se pudo calcular el resumen del turno."));
+  }, [shift]);
 
   async function confirm() {
     if (counted === undefined) return;
@@ -684,7 +694,8 @@ function CloseShiftDialog({ shift, onCancel, onClosed }: { shift: CurrentShift; 
       {result?.closed && result.countedNotSaved && (
         <Message tone="aviso">El turno ya estaba cerrado: el efectivo contado no quedó guardado. Avisale a administración.</Message>
       )}
-      {!shown ? <span className="esqueleto" aria-label="Calculando…" /> : (
+      {!shown && summaryError && <Message tone="error">No se pudo calcular el resumen del turno: {summaryError}</Message>}
+      {!shown ? (summaryError ? null : <span className="esqueleto" aria-label="Calculando…" />) : (
         <div className="tabla-marco">
           <table className="tabla tabla--compacta">
             <thead><tr><th>Medio de pago</th><th className="num">Ventas</th><th className="num">Total</th></tr></thead>

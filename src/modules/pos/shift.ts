@@ -82,13 +82,16 @@ async function findOwnOpenShift(register: RegisterOption): Promise<CurrentShift 
   if (!navigator.onLine) return undefined;
   const { data: auth } = await getSupabase().auth.getUser();
   if (!auth.user) return undefined;
-  const { data } = await getSupabase()
+  const { data, error } = await getSupabase()
     .from("cash_shifts")
     .select("id, opened_at, initial_balance")
     .eq("register_id", register.id)
     .eq("user_id", auth.user.id)
     .eq("status", "open")
     .maybeSingle();
+  // E-04: si la consulta falla no se sabe si ya hay un turno propio abierto. Abrir uno nuevo
+  // terminaba en «la caja ya tiene un turno abierto de otra persona» siendo de ella misma.
+  if (error) throw new Error(`No se pudo comprobar si ya tenés un turno abierto en ${register.name}: ${error.message}. Probá de nuevo.`);
   if (!data) return undefined;
   return {
     id: data.id as string,

@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { getSupabase } from "../../shared/supabase/client";
+import { loadErrorMessage } from "../../shared/supabase/loadError";
 import { exportToExcel } from "../../shared/export/excel";
 import { Button, EmptyState, Icon, Message, Options, SelectField, TextField } from "../../shared/ui";
 import { formatDayTime } from "../../shared/format/date";
@@ -45,6 +46,9 @@ export function BulkPriceUpdate() {
       sb.from("categories").select("id, name").is("archived_at", null).order("name"),
       sb.from("suppliers").select("id, name").eq("active", true).order("name")
     ]).then(([b, c, s]) => {
+      // D-04: sin esto, un error dejaba las listas vacías como si no hubiera marcas ni rubros.
+      const failed = loadErrorMessage("las marcas, rubros o proveedores", b, c, s);
+      if (failed) setError(failed);
       setBrands(b.data ?? []);
       setCategories(c.data ?? []);
       setSuppliers(s.data ?? []);
