@@ -32,7 +32,7 @@ export const BURST_ITEMS: readonly BurstItem[] = [
   { file: "franui", at: [33, -17], atMobile: [29, -33], width: 15, widthMobile: 30, turn: 9, depth: 26 },
   { file: "jugo-estancia-los-naranjos", at: [-37, -9], atMobile: [-34, -31], width: 6.5, widthMobile: 15, turn: -12, depth: 18 },
   { file: "tofu-tofu-mania", at: [-29, 27], atMobile: [-27, 35], width: 13, widthMobile: 30, turn: 7, depth: 30 },
-  { file: "leche-de-almendras-pampa-vida", at: [25, 25], atMobile: [8, 37], width: 6, widthMobile: 14, turn: -8, depth: 22 },
+  { file: "leche-de-almendras-pampa-vida", at: [25, 25], atMobile: [8, 37], width: 7.5, widthMobile: 17, turn: -8, depth: 22 },
   { file: "barra-integra-arandanos", at: [-19, -31], atMobile: [-4, -37], width: 5.5, widthMobile: 12, turn: 28, depth: 12 },
   { file: "barra-integra-mani-chocolate", at: [41, 12], atMobile: [36, 33], width: 5.5, widthMobile: 12, turn: -22, depth: 34 }
 ];
