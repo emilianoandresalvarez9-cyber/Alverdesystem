@@ -1,4 +1,6 @@
 import { describe, expect, it } from "vitest";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { buildSalePayload, cartReducer, cartTotal } from "./cart";
 import type { CartLine, PosEntry } from "./types";
 
@@ -65,3 +67,38 @@ describe("buildSalePayload (contrato con process_offline_sale)", () => {
     expect(() => buildSalePayload([], { shiftId: "turno", paymentMethod: "cash", newId: id })).toThrow();
   });
 });
+
+describe("cartReducer «sold» (A-06): después de cobrar sale sólo lo cobrado", () => {
+  const charged: CartLine[] = [
+    { lineId: "a", entry: unit, quantity: 2 },
+    { lineId: "b", entry: bulk, quantity: 350, weight: 350 }
+  ];
+
+  it("si nada cambió durante el guardado, el carrito queda vacío", () => {
+    expect(cartReducer(charged, { type: "sold", lines: charged })).toEqual([]);
+  });
+
+  it("un producto escaneado mientras se guardaba la venta sigue en el carrito", () => {
+    const other: PosEntry = { ...unit, presentationId: "otra", productName: "Almendras" };
+    const during = cartReducer(charged, { type: "add", entry: other, lineId: "c" });
+    expect(cartReducer(during, { type: "sold", lines: charged })).toEqual([{ lineId: "c", entry: other, quantity: 1 }]);
+  });
+
+  it("si se escaneó otra unidad del mismo producto, queda esa unidad de más", () => {
+    const during = cartReducer(charged, { type: "add", entry: unit, lineId: "x" });
+    expect(during.find((l) => l.lineId === "a")?.quantity).toBe(3);
+    expect(cartReducer(during, { type: "sold", lines: charged })).toEqual([{ lineId: "a", entry: unit, quantity: 1 }]);
+  });
+
+  it("una pesada nueva queda; la pesada cobrada sale entera", () => {
+    const during = cartReducer(charged, { type: "addWeighed", entry: bulk, weight: 120, lineId: "p2" });
+    expect(cartReducer(during, { type: "sold", lines: charged }).map((l) => l.lineId)).toEqual(["p2"]);
+  });
+
+  it("la caja usa «sold» con el carrito cobrado y no vacía todo", () => {
+    const source = readFileSync(join(process.cwd(), "src/modules/pos/PosPage.tsx"), "utf8");
+    const afterSave = source.slice(source.indexOf('await enqueueOperation({ kind: "sale", payload });'));
+    expect(afterSave.slice(0, 220)).toContain('dispatch({ type: "sold", lines });');
+  });
+});
+
