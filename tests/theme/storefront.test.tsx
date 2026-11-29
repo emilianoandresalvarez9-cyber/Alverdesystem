@@ -113,4 +113,29 @@ describe("Sitio público: página", () => {
     expect(html).not.toMatch(/<span class="lista__titulo">Norte<\/span>/);
     expect(render({ products: groupProducts(rows), branches: [{ id: "b1", name: "Centro", address: null }] })).not.toContain("<select");
   });
+
+  it("muestra horarios, teléfono y WhatsApp del local", () => {
+    const html = render({ products: groupProducts(rows) });
+    expect(html).toMatch(/<dt>Lunes a sábado<\/dt><dd>9 a 21 h<\/dd>/);
+    expect(html).toMatch(/<dt>Domingos y feriados<\/dt><dd>9 a 14 h<\/dd>/);
+    expect(html).toContain('href="tel:+5491168032383"');
+    expect(html).toContain("+54 9 11 6803-2383");
+    expect(html.match(/href="https:\/\/wa\.me\/5491168032383\?text=[^"]+" target="_blank" rel="noopener noreferrer"/g)).toHaveLength(2);
+  });
+
+  it("los destacados salen con ilustración y con el lugar para la foto, sin precio inventado", () => {
+    const html = render({});
+    for (const [name, brand, slug] of [
+      ["Franuí", "Franuí", "franui"],
+      ["Jugo de naranja", "Estancia Los Naranjos", "jugo-estancia-los-naranjos"],
+      ["Tofu", "Tofu Manía", "tofu-tofu-mania"],
+      ["Leche de almendras", "Pampa Vida", "leche-de-almendras-pampa-vida"]
+    ]) {
+      expect(html).toContain(`<h3 class="destacado__nombre">${name}</h3><p class="destacado__marca">${brand}</p>`);
+      expect(html).toContain(`src="/productos/${slug}.webp" alt="${name} ${brand}"`);
+    }
+    expect(html.match(/<svg class="dibujo"/g)).toHaveLength(4);
+    const featured = html.slice(html.indexOf('<ul class="destacados">'), html.indexOf("</ul>", html.indexOf('<ul class="destacados">')));
+    expect(featured).not.toMatch(/\$\s?\d/);
+  });
 });

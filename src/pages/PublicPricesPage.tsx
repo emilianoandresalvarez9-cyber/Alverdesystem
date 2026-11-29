@@ -4,6 +4,8 @@ import { ThemeToggle } from "../shared/theme/ThemeToggle";
 import { usePriceList } from "../modules/storefront/usePriceList";
 import { HeroScene } from "../modules/storefront/HeroScene";
 import { SproutMark } from "../modules/storefront/SproutMark";
+import { FeaturedProducts } from "../modules/storefront/FeaturedProducts";
+import { OPENING_HOURS, PHONE_DISPLAY, WHATSAPP_GREETING, telHref, whatsappHref } from "../modules/storefront/shopInfo";
 import {
   EMPTY_PRICE_FILTERS,
   availabilityBadge,
@@ -54,10 +56,23 @@ export function PublicPricesPage() {
                 Somos una dietética natural. Acá ves qué hay hoy en el local y a cuánto está: la lista
                 sale de nuestra caja y se actualiza sola.
               </p>
-              <a className="portada__accion" href="#precios">Ver la lista de precios</a>
+              <div className="portada__acciones">
+                <a className="portada__accion" href="#precios">Ver la lista de precios</a>
+                <a className="portada__accion portada__accion--secundaria" href={whatsappHref(WHATSAPP_GREETING)} target="_blank" rel="noopener noreferrer">
+                  Escribinos por WhatsApp
+                </a>
+              </div>
             </div>
             <HeroScene />
           </div>
+        </section>
+
+        <section className="sitio__ancho sitio__seccion" aria-labelledby="destacados-titulo">
+          <div className="sitio__encabezado">
+            <h2 className="sitio__subtitulo" id="destacados-titulo">Algunos de nuestros productos</h2>
+            <p className="sitio__estado">El precio y el stock de hoy están en la lista.</p>
+          </div>
+          <FeaturedProducts />
         </section>
 
         <section className="sitio__ancho sitio__seccion" id="precios" aria-labelledby="precios-titulo">
@@ -147,6 +162,29 @@ export function PublicPricesPage() {
           )}
         </section>
 
+        <section className="sitio__ancho sitio__seccion" id="contacto" aria-labelledby="contacto-titulo">
+          <h2 className="sitio__subtitulo" id="contacto-titulo">Horarios y contacto</h2>
+          <div className="contacto">
+            <dl className="contacto__horarios">
+              {OPENING_HOURS.map((row) => (
+                <div key={row.days} className="contacto__fila">
+                  <dt>{row.days}</dt>
+                  <dd>{row.hours}</dd>
+                </div>
+              ))}
+            </dl>
+            <div className="contacto__medios">
+              <p className="contacto__ayuda">¿Buscás algo en particular o querés que te lo guardemos? Escribinos.</p>
+              <a className="contacto__whatsapp" href={whatsappHref(WHATSAPP_GREETING)} target="_blank" rel="noopener noreferrer">
+                Escribinos por WhatsApp
+              </a>
+              <a className="contacto__telefono" href={telHref()}>
+                <Icon name="call" />{PHONE_DISPLAY}
+              </a>
+            </div>
+          </div>
+        </section>
+
         {located.length > 0 && (
           <section className="sitio__ancho sitio__seccion" aria-labelledby="donde-titulo">
             <h2 className="sitio__subtitulo" id="donde-titulo">Dónde estamos</h2>
@@ -171,7 +209,10 @@ export function PublicPricesPage() {
             <SproutMark size={28} />
             <span className="sitio__nombre">alverde</span>
           </div>
-          <p>Los precios pueden cambiar sin aviso. La disponibilidad es orientativa: consultá en el local.</p>
+          <p>
+            Los precios pueden cambiar sin aviso. La disponibilidad es orientativa: consultá en el local
+            o al <a href={telHref()}>{PHONE_DISPLAY}</a>.
+          </p>
           <a href="/">Ingreso del personal</a>
         </div>
       </footer>
