@@ -33,3 +33,14 @@ export async function runAndReload(
   await reload();
   return error ? describeBranchError(error) : null;
 }
+
+/**
+ * Lo que se guarda al editar una sucursal. El nombre no puede quedar vacío; la dirección vacía
+ * se guarda como sin dirección. La dirección es la que muestra el sitio público en «Dónde estamos».
+ */
+export function branchChanges(name: string, address: string): { name: string; address: string | null } | null {
+  const cleanName = name.trim().replace(/\s+/g, " ");
+  if (!cleanName) return null;
+  const cleanAddress = address.trim().replace(/\s+/g, " ");
+  return { name: cleanName, address: cleanAddress || null };
+}
