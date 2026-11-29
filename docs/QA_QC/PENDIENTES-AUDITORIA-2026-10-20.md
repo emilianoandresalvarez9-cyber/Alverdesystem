@@ -19,6 +19,11 @@ Lo que cambió después del 27/11. «Mergeado» es en `main` con el CI verde.
 
 Siguen abiertos: B-03 a B-06, D-02 a D-05, E-03 a E-05, E-07 a E-14.
 
+**En PR (rama `claude/project-thread-r12iwm`, 29/11/2026, sin mergear):** B-03, B-04, D-02, D-04, E-04, E-05,
+E-07, E-08 y E-15, más dos pendientes de la revisión de vitrinas: la base limita a 8 productos por vitrina y
+la copia completa no se corta si falta una tabla. Trae dos migraciones nuevas (`20261129180000`,
+`20261129190000`) que **no están aplicadas en producción**.
+
 **Prueba manual en producción (29/11/2026).** Por primera vez se recorrió el sistema en el sitio publicado,
 con una cuenta de administración y una de empleado, sobre datos de prueba (unos 100 productos, 14 clientes,
 dos sucursales). No hubo lector, balanza ni corte de conexión: eso sigue sin probar. Se probó y funcionó:
