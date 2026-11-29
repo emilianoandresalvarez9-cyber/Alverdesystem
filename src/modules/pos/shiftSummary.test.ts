@@ -27,4 +27,30 @@ describe("summarizeShift (RF-32)", () => {
     expect(summary.salesCount).toBe(4);
     expect(summary.pendingSync).toBe(1);
   });
+
+  it("con las ventas de la nube cuenta también las de otro equipo y no las anuladas", () => {
+    const enviada = sale("t1", "cash", 500);
+    const pendiente = sale("t1", "cash", 300, false);
+    const summary = summarizeShift([enviada, pendiente, sale("t1", "qr", 50)], "t1", [
+      { local_id: enviada.localId, payment_method: "cash", total_amount: "500.00", status: "closed" },
+      { local_id: "otro-equipo", payment_method: "cash", total_amount: "1500.00", status: "closed" },
+      { local_id: "anulada", payment_method: "transfer", total_amount: "900.00", status: "voided" }
+    ]);
+
+    // 500 y 1500 de la nube + 300 sin enviar; la de QR ya enviada y ausente en la nube no se cuenta dos veces.
+    expect(summary.byMethod.cash).toEqual({ count: 3, total: 2300 });
+    expect(summary.byMethod.transfer.count).toBe(0);
+    expect(summary.byMethod.qr.count).toBe(0);
+    expect(summary.salesCount).toBe(3);
+    expect(summary.pendingSync).toBe(1);
+  });
+
+  it("una venta sin enviar que ya llegó a la nube no se cuenta dos veces", () => {
+    const enCamino = sale("t1", "cash", 700, false);
+    const summary = summarizeShift([enCamino], "t1", [
+      { local_id: enCamino.localId, payment_method: "cash", total_amount: 700, status: "closed" }
+    ]);
+    expect(summary.byMethod.cash).toEqual({ count: 1, total: 700 });
+    expect(summary.pendingSync).toBe(1);
+  });
 });

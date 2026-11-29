@@ -2,7 +2,8 @@ import { getSupabase } from "../../shared/supabase/client";
 import { allOperations, readSetting, writeSetting } from "../../shared/offline/queue";
 import { registerPreSyncStep, synchronizePendingOperations } from "../../shared/offline/sync";
 import { backupService } from "../../shared/backup/backupService";
-import { summarizeShift, type ShiftSummary } from "./shiftSummary";
+import { fetchAllPages } from "../../shared/supabase/paging";
+import { summarizeShift, type ServerSale, type ShiftSummary } from "./shiftSummary";
 import type { CurrentShift } from "./types";
 
 const REGISTER_KEY = "pos-register";
@@ -137,8 +138,20 @@ export async function persistShift(): Promise<void> {
 
 registerPreSyncStep(persistShift);
 
+/** Ventas del turno en la nube; sin conexión, o si falla la lectura, null (se usa sólo la cola local). */
+async function cloudSales(shift: CurrentShift): Promise<ServerSale[] | null> {
+  if (!navigator.onLine || !shift.persisted) return null;
+  try {
+    return await fetchAllPages((from, to) => getSupabase().from("sales")
+      .select("local_id, payment_method, total_amount, status").eq("shift_id", shift.id).order("id").range(from, to));
+  } catch {
+    return null;
+  }
+}
+
 export async function shiftSummary(shift: CurrentShift): Promise<ShiftSummary> {
-  return summarizeShift(await allOperations(), shift.id);
+  const [operations, server] = await Promise.all([allOperations(), cloudSales(shift)]);
+  return summarizeShift(operations, shift.id, server ?? undefined);
 }
 
 export type CloseResult =
