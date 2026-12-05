@@ -16,6 +16,10 @@
 - **Lo que no se deshace pide confirmación** en un diálogo (Anular venta, Unir con…, convertir a balanza).
 - Español rioplatense con voseo, tipo oración, sin emojis ni códigos internos (RF-xx, FEFO) en pantalla.
 - **RNF-04:** el empleado nunca ve costos, márgenes ni multiplicadores.
+- **UI UX Pro Max sirve solo para chequear calidad, no para elegir estilo.** Usala como lista de
+  control (usabilidad, accesibilidad, contraste, estados) antes de entregar una interfaz. No adoptes
+  su paleta, tipografía ni "estilo recomendado": la personalidad visual sale de este documento y de
+  las skills de diseño (Taste, Impeccable).
 
 ## Temas
 
