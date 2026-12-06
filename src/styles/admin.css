@@ -75,3 +75,14 @@
    foto con los botones, los botones bajan a su propio renglón en vez de aplastar el texto. */
 .vitrina-admin__fila > .lista__principal { flex: 1 1 14rem; }
 .vitrina-admin__acciones { flex-wrap: nowrap; margin-left: auto; }
+
+/* Foto por producto: en la ficha y la carga en cantidad (vista previa). */
+.foto-producto { display: flex; gap: var(--esp-m); align-items: flex-start; flex-wrap: wrap; }
+.foto-producto__imagen { flex: 0 0 auto; width: 132px; height: 132px; object-fit: contain; border-radius: var(--radio-control); background: var(--boton-secundario-fondo); }
+.foto-producto__imagen--sin { display: grid; place-items: center; color: var(--color-tinta-suave); font-size: .875rem; }
+.foto-producto > .pila { flex: 1 1 16rem; align-items: flex-start; }
+.foto-producto__elegir { cursor: pointer; }
+.foto-producto__elegir:focus-within { outline: 2px solid var(--color-acento); outline-offset: 2px; }
+.fotos-cantidad__zona { display: grid; gap: var(--esp-xs); justify-items: center; text-align: center; padding: var(--esp-l) var(--esp-m); border: 2px dashed var(--color-linea); border-radius: var(--radio-control); cursor: pointer; }
+.fotos-cantidad__zona:focus-within, .fotos-cantidad__zona--activa { border-color: var(--color-acento); background: var(--boton-secundario-fondo); }
+.fotos-cantidad__resumen { margin: 0; padding-left: 1.2em; display: grid; gap: var(--esp-xs); }

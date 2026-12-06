@@ -6,6 +6,7 @@ import { formatMoney } from "../pos/money";
 import { parseEditedPrice, priceEditStart, pricePerKiloFromGram } from "../catalog/scalePricing";
 import { formatQuantity } from "../stock/format";
 import { ProductPricing } from "./ProductPricing";
+import { ProductPhotoCard, ProductPhotosBulk } from "./ProductPhotos";
 import {
   EMPTY_PRESENTATION_FORM, EMPTY_PRODUCT_FORM, MISSING_PRESENTATION_WARNING, baseQuantityHelp, createProductWithPresentation,
   parsePresentationForm, parseProductForm, productFormFrom, productOptionLabel,
@@ -295,6 +296,13 @@ export function ProductsManager() {
             </div>
           </section>
 
+          <ProductPhotoCard key={`foto-${selectedProduct.id}`} product={selectedProduct}
+            onChanged={(photoPath) => {
+              const updated = { ...selectedProduct, photo_path: photoPath };
+              setSelectedProduct(updated);
+              setProducts((prev) => prev.map((p) => (p.id === updated.id ? { ...p, photo_path: photoPath } : p)));
+            }} />
+
           <ProductPricing key={selectedProduct.id} product={selectedProduct} presentations={presentations}
             onPricesSaved={() => { void handleSelectProduct(selectedProduct); }} />
         </>
@@ -326,6 +334,7 @@ export function ProductsManager() {
           autoFocus
         />
       </Modal>
+      {!selectedProduct && <ProductPhotosBulk onDone={() => void loadData()} />}
     </>
   );
 }
