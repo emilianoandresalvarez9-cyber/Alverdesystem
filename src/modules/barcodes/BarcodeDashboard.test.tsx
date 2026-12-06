@@ -16,6 +16,8 @@ const db = vi.hoisted(() => {
       eq: (column: string, value: unknown) => { filters.push((row) => (row as Record<string, unknown>)[column] === value); return builder; },
       is: (column: string, value: unknown) => { filters.push((row) => (row as Record<string, unknown>)[column] === value); return builder; },
       in: () => builder,
+      order: () => builder,
+      range: () => builder,
       maybeSingle: () => Promise.resolve({
         data: table === "product_presentations" ? state.rows.filter((row) => filters.every((f) => f(row))).map((row) => ({ ...row }))[0] ?? null : null,
         error: null

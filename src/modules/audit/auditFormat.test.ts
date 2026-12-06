@@ -21,6 +21,13 @@ describe("RF-60: historial legible", () => {
     expect(formatValue("closed_at", new Date(2026, 9, 10, 12, 5).toISOString())).toBe("10/10 12:05");
   });
 
+  it("la corrección del efectivo contado y los datos fiscales se leen en castellano", () => {
+    expect(fieldLabel("counted_cash")).toBe("Efectivo contado");
+    expect(formatValue("counted_cash", "1500.00")).toBe(formatValue("sale_price", 1500));
+    expect(entityLabel("fiscal_settings")).toBe("Datos fiscales");
+    expect(fieldLabel("point_of_sale")).toBe("Punto de venta");
+  });
+
   it("una baja de personal se lee en castellano, con el rol y la sucursal por nombre (RF-59)", () => {
     expect(entityLabel("profiles")).toBe("Usuario");
     expect(formatValue("active", "true")).toBe("Sí");

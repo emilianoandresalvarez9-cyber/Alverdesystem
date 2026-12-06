@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { pendingOperationStatus, subscribeToQueueChanges } from "../offline/queue";
+import { synchronizePendingOperations } from "../offline/sync";
 import { Icon, type IconName } from "../ui/Icon";
 
 export type ConnectionStatus = {
@@ -59,6 +60,14 @@ export function OfflineIndicator() {
     };
   }, []);
 
+  const [retrying, setRetrying] = useState(false);
+  // Lo rechazado sólo se reintentaba al cerrar un turno: quien no cierra caja (stock, clientes)
+  // no tenía cómo. Reintentar vuelve a enviar todo; lo que siga mal queda con su motivo.
+  const retry = () => {
+    setRetrying(true);
+    void synchronizePendingOperations({ retryRejected: true }).catch(() => undefined).finally(() => setRetrying(false));
+  };
+
   const status = connectionStatus(online, queueStatus.total, queueStatus.rejected, queueStatus.lastError);
   return (
     <p className={`conexion conexion--${status.tone}`} role="status" title={status.detail}>
@@ -66,6 +75,12 @@ export function OfflineIndicator() {
       <span className="conexion__largo">{status.long}</span>
       {/* Una sola de las dos se ve (y se lee) según el ancho. */}
       <span className="conexion__corto">{status.short}</span>
+      {online && queueStatus.rejected > 0 && (
+        <button type="button" className="boton boton--fantasma boton--compacto" onClick={retry} disabled={retrying}
+          title={status.detail ? `Último error: ${status.detail}` : undefined}>
+          {retrying ? "Reintentando…" : "Reintentar"}
+        </button>
+      )}
     </p>
   );
 }

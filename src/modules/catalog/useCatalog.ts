@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import { getSupabase } from "../../shared/supabase/client";
 import { loadErrorMessage } from "../../shared/supabase/loadError";
 import { loadCatalogSnapshot, saveCatalogSnapshot } from "../../shared/offline/queue";
@@ -92,9 +92,17 @@ export function useCatalog(): UseCatalogReturn {
     };
   }, []);
 
+  // La copia guardada se muestra apenas abre la pantalla: con wifi sin internet, la caja quedaba
+  // en «Cargando catálogo…» sin productos hasta que el pedido se daba por vencido.
+  const shownSnapshot = useRef(false);
   const refresh = useCallback(async () => {
     setIsLoading(true);
     setError(null);
+    if (!shownSnapshot.current) {
+      shownSnapshot.current = true;
+      const snap = await loadCatalogSnapshot().catch(() => null);
+      if (snap?.rows) setProducts((current) => (current.length > 0 ? current : snap.rows as unknown as CatalogProduct[]));
+    }
     try {
       const data = await fetchFromSupabase();
       setProducts(data.products);
@@ -139,8 +147,19 @@ export function useCatalog(): UseCatalogReturn {
 
   useEffect(() => { refresh(); }, [refresh]);
 
+  // Una caja que queda abierta todo el día no cambia de pestaña: sin esto no veía productos nuevos
+  // ni precios corregidos hasta recargar.
+  useEffect(() => {
+    const timer = setInterval(() => {
+      if (navigator.onLine && document.visibilityState === "visible") void refresh();
+    }, CATALOG_REFRESH_MS);
+    return () => clearInterval(timer);
+  }, [refresh]);
+
   return { products, brands, categories, labels, filters, setFilters, isOffline, isLoading, error, refresh };
 }
+
+const CATALOG_REFRESH_MS = 10 * 60 * 1000;
 
 // Filtrado client-side (RF-04): busqueda + marca + rubro + etiqueta, combinables
 export function filterProducts(products: CatalogProduct[], filters: CatalogFilters): CatalogProduct[] {

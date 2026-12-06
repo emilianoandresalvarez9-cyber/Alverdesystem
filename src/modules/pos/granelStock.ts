@@ -63,15 +63,20 @@ export async function checkGranelStock(
   client: AppSupabaseClient,
   lines: CartLine[],
   branchId: string | null,
-  pending: QueuedOperation[]
+  pending: QueuedOperation[],
+  timeoutMs = 4000
 ): Promise<string | null> {
   const ids = [...new Set(lines.filter((line) => line.entry.soldByWeight).map((line) => line.entry.presentationId))];
   if (ids.length === 0) return null;
 
+  // Con el wifi encendido pero sin internet la consulta no termina nunca y «Cobrar» quedaba girando
+  // sin guardar la venta: a los pocos segundos se sigue como sin conexión (decide la base).
   const { data, error } = await client
     .from("employee_stock_lots")
     .select("presentation_id, current_quantity, branch_id")
-    .in("presentation_id", ids);
+    .in("presentation_id", ids)
+    .abortSignal(AbortSignal.timeout(timeoutMs))
+    .then((result) => result, () => ({ data: null, error: { message: "timeout" } }));
   if (error || !data) return null;
 
   const stock = new Map<string, number>();

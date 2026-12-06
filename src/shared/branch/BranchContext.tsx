@@ -46,6 +46,15 @@ function readCache(): Cache | null {
   try { return JSON.parse(raw) as Cache; } catch { return null; }
 }
 
+/**
+ * Avisa que se creó, renombró o archivó una sucursal: los selectores de sucursal de la página
+ * (precios masivos, precios por sucursal) la muestran sin recargar.
+ */
+export const BRANCHES_CHANGED_EVENT = "alverde-sucursales-cambiaron";
+export function notifyBranchesChanged(): void {
+  window.dispatchEvent(new Event(BRANCHES_CHANGED_EVENT));
+}
+
 /** Carga las sucursales y la propia; sin conexión usa la última copia guardada (RF-66). */
 export function BranchProvider({ isAdmin, children }: PropsWithChildren<{ isAdmin: boolean }>) {
   const [data, setData] = useState<Cache | null>(() => readCache());
@@ -72,8 +81,14 @@ export function BranchProvider({ isAdmin, children }: PropsWithChildren<{ isAdmi
     const onStorage = (event: StorageEvent) => {
       if (event.key === BRANCH_STORAGE_KEY) setStored(event.newValue);
     };
+    const onChanged = () => void load();
     window.addEventListener("storage", onStorage);
-    return () => { cancelled = true; window.removeEventListener("storage", onStorage); };
+    window.addEventListener(BRANCHES_CHANGED_EVENT, onChanged);
+    return () => {
+      cancelled = true;
+      window.removeEventListener("storage", onStorage);
+      window.removeEventListener(BRANCHES_CHANGED_EVENT, onChanged);
+    };
   }, []);
 
   const branches = data?.branches ?? [];

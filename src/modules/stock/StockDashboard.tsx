@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useStockLots } from "./useStockLots";
 import { StockLotsTable } from "./StockLotsTable";
 import { Button, Icon, Message, SelectField, TextField, type IconName } from "../../shared/ui";
@@ -10,6 +10,9 @@ interface StockDashboardProps {
   enableFractioning?: boolean;
   /** Sólo lotes a granel (Administración → Fraccionamiento y granel). */
   onlyBulk?: boolean;
+  /** Cambia después de un ingreso: se recargan los lotes sin perder filtros ni búsqueda. */
+  refreshKey?: number;
+  onTransferred?: () => void;
 }
 
 type Kpi = { label: string; value: number; icon: IconName; tone?: "error" | "aviso" | "exito" };
@@ -18,8 +21,12 @@ type Kpi = { label: string; value: number; icon: IconName; tone?: "error" | "avi
  * Control de stock y lotes (RF-07 a RF-10): resumen de vencimientos de los lotes abiertos,
  * filtros y la tabla. El resumen sale de los mismos lotes que se ven: no hay números inventados.
  */
-export function StockDashboard({ enableFractioning = false, onlyBulk = false }: StockDashboardProps) {
+export function StockDashboard({ enableFractioning = false, onlyBulk = false, refreshKey = 0, onTransferred }: StockDashboardProps) {
   const { lots, loading, error, filters, setFilters, stats, refreshLots, markLotOpened, hasActiveOpenBag } = useStockLots();
+  useEffect(() => {
+    if (refreshKey > 0) void refreshLots();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [refreshKey]);
   const [lotToFraction, setLotToFraction] = useState<StockLot | null>(null);
 
   const kpis: Kpi[] = [
@@ -84,6 +91,7 @@ export function StockDashboard({ enableFractioning = false, onlyBulk = false }: 
           lots={onlyBulk ? lots.filter((lot) => lot.sold_by_weight) : lots}
           loading={loading}
           onRefresh={refreshLots}
+          onTransferred={onTransferred}
           onOpenLot={markLotOpened}
           hasActiveOpenBag={hasActiveOpenBag}
           enableFractioning={enableFractioning}

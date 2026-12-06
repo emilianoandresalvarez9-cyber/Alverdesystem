@@ -175,7 +175,7 @@ export function useStockLots() {
 
     // Filtro por estado del lote (abierto / cerrado)
     if (filters.status !== "all") {
-      result = result.filter((l) => l.status === filters.status);
+      result = result.filter((l) => (isActiveLot(l) ? "open" : "closed") === filters.status);
     }
 
     // Filtro por semáforo de vencimiento
@@ -217,7 +217,7 @@ export function useStockLots() {
 
   // Contadores resumen para KPI cards
   const stats = useMemo(() => {
-    const openLots = lots.filter((l) => l.status === "open" && (!filterId || l.branch_id === filterId || l.branch_id === null));
+    const openLots = lots.filter((l) => isActiveLot(l) && (!filterId || l.branch_id === filterId || l.branch_id === null));
     let expired = 0;
     let critical = 0;
     let warning = 0;
@@ -253,3 +253,11 @@ export function useStockLots() {
   };
 }
 
+/**
+ * Un lote vendido hasta 0 sigue con status «open» (la venta sólo descuenta): contaba en
+ * «Lotes abiertos» y «Vencidos» para siempre y llenaba «Solo abiertos». Agotado cuenta como
+ * cerrado; con stock negativo (faltante) sigue a la vista para poder ajustarlo.
+ */
+export function isActiveLot(lot: Pick<StockLot, "status" | "current_quantity">): boolean {
+  return lot.status === "open" && Number(lot.current_quantity) !== 0;
+}

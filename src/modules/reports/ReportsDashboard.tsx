@@ -23,6 +23,8 @@ export function ReportsDashboard() {
   const [range, setRange] = useState<Range>("7");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  // Al anular una venta abajo, los totales de arriba se recalculan.
+  const [revision, setRevision] = useState(0);
   const { filterId: branchFilter, label: branchLabel } = useBranch();
 
   useEffect(() => {
@@ -65,7 +67,7 @@ export function ReportsDashboard() {
 
     void loadReports();
     return () => { cancelled = true; };
-  }, [range, branchFilter]);
+  }, [range, branchFilter, revision]);
 
   const days = Number(range);
   const { bars, ticks } = dailyBars(report.salesByDay, days);
@@ -164,7 +166,7 @@ export function ReportsDashboard() {
       </div>
 
       <ShiftsHistory />
-      <SalesHistory />
+      <SalesHistory onVoided={() => setRevision((r) => r + 1)} />
     </>
   );
 }
