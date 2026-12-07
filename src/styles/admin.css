@@ -71,4 +71,7 @@
 /* Vitrinas del sitio: foto chica del producto en cada fila. */
 .vitrina-admin__fila { flex-wrap: wrap; }
 .vitrina-admin__foto { flex: 0 0 auto; width: 56px; height: 56px; object-fit: contain; border-radius: var(--radio-control); background: var(--boton-secundario-fondo); }
-.vitrina-admin__acciones { flex-wrap: nowrap; }
+/* El nombre pide un ancho mínimo para leerse en renglones normales: si no entra al lado de la
+   foto con los botones, los botones bajan a su propio renglón en vez de aplastar el texto. */
+.vitrina-admin__fila > .lista__principal { flex: 1 1 14rem; }
+.vitrina-admin__acciones { flex-wrap: nowrap; margin-left: auto; }
