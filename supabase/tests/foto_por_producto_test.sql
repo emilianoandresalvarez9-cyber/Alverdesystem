@@ -1,8 +1,18 @@
 -- Tests de 20261206120000_foto_por_producto.sql: la foto de cada producto la guarda Administración,
 -- la ve cualquiera en la lista de precios pública y la ruta no puede salirse de su carpeta.
 -- Roles: anon (visitante), empleado activo y administradora.
+-- La prueba estricta del CI (PostgreSQL pelado) no tiene Storage: ahí las dos aserciones del bucket
+-- se cambian por una que lo dice. Las consultas a Storage van como texto para poder planificarse.
 begin;
-select plan(9);
+
+create function pg_temp.n(query text) returns integer language plpgsql as $$
+declare result integer;
+begin
+  execute query into result;
+  return result;
+end;
+$$;
+select plan(case when to_regclass('storage.buckets') is null then 8 else 9 end);
 
 insert into auth.users (id, email) values
   ('00000000-0000-0000-0000-00000000fa01', 'admin-foto@test'),
@@ -28,9 +38,14 @@ select throws_ok($$update public.products set photo_path = 'a/x.webp?y=1' where 
   '23514', null, 'una ruta con caracteres raros se rechaza');
 
 -- ---------- Bucket y permisos ----------
-select is((select public from storage.buckets where id = 'productos'), true, 'el bucket «productos» es público (el sitio lee las fotos sin sesión)');
+select ok(true, 'Sin Storage en esta base: el bucket «productos» se prueba con la CLI de Supabase')
+  where to_regclass('storage.buckets') is null;
+select is(pg_temp.n($$select count(*)::int from storage.buckets where id = 'productos' and public$$), 1,
+  'el bucket «productos» es público (el sitio lee las fotos sin sesión)')
+  where to_regclass('storage.buckets') is not null;
 select is((select count(*)::int from pg_policies where schemaname = 'storage' and tablename = 'objects' and policyname like 'productos: administración %'), 4,
-  'sólo Administración lee, sube, cambia y borra fotos de productos');
+  'sólo Administración lee, sube, cambia y borra fotos de productos')
+  where to_regclass('storage.buckets') is not null;
 
 -- ---------- Empleado: no cambia la foto ----------
 set request.jwt.claim.sub = '00000000-0000-0000-0000-00000000fe01';
