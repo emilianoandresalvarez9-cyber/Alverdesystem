@@ -3,49 +3,17 @@ import { getSupabase } from "../../shared/supabase/client";
 import { fetchAllPages } from "../../shared/supabase/paging";
 import { Button, EmptyState, Message, SelectField, TextField } from "../../shared/ui";
 import {
-  SHOWCASE_LIMIT, SHOWCASE_SECTIONS, STORY_LIMIT, cleanStory, fitInside, itemsOf, matchProducts, moveItem, nextPosition,
-  photoPath, photoProblem, type ShowcaseItem, type ShowcaseSection
+  SHOWCASE_LIMIT, SHOWCASE_SECTIONS, STORY_LIMIT, cleanStory, itemsOf, matchProducts, moveItem, nextPosition,
+  type ShowcaseItem, type ShowcaseSection
 } from "./showcaseRules";
+import { photoUrl, removePhotos as removePhotosFrom, uploadPhoto as uploadPhotoTo } from "./photoUpload";
 
 const BUCKET = "vitrina";
 type ProductOption = { id: string; name: string; brand: string | null };
 
-/** La foto elegida, achicada y pasada a WebP en el navegador antes de subirla. */
-async function toWebp(file: File): Promise<Blob> {
-  const bitmap = await createImageBitmap(file);
-  const { width, height } = fitInside(bitmap.width, bitmap.height);
-  const canvas = document.createElement("canvas");
-  canvas.width = width;
-  canvas.height = height;
-  canvas.getContext("2d")!.drawImage(bitmap, 0, 0, width, height);
-  bitmap.close();
-  // Safari puede no saber hacer WebP y devuelve PNG: entonces va en JPEG, que pesa poco igual.
-  const webp = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/webp", 0.86));
-  const blob = webp?.type === "image/webp" ? webp : await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/jpeg", 0.86));
-  if (!blob) throw new Error("No se pudo preparar la foto. Probá con otra.");
-  return blob;
-}
-
-async function uploadPhoto(productId: string, file: File): Promise<string> {
-  const problem = photoProblem(file);
-  if (problem) throw new Error(problem);
-  const blob = await toWebp(file);
-  const path = photoPath(productId, Date.now(), blob.type === "image/jpeg" ? "jpg" : "webp");
-  const { error } = await getSupabase().storage.from(BUCKET).upload(path, blob, { contentType: blob.type });
-  if (error) throw new Error(`No se pudo subir la foto: ${error.message}`);
-  return path;
-}
-
-/** Borra fotos que ya no se usan. Si falla no se frena lo que se estaba haciendo: queda una foto de más. */
-async function removePhotos(paths: string[]): Promise<boolean> {
-  if (paths.length === 0) return true;
-  const { error } = await getSupabase().storage.from(BUCKET).remove(paths);
-  return !error;
-}
-
-function publicUrl(path: string): string {
-  return getSupabase().storage.from(BUCKET).getPublicUrl(path).data.publicUrl;
-}
+const uploadPhoto = (productId: string, file: File) => uploadPhotoTo(BUCKET, productId, file);
+const removePhotos = (paths: string[]) => removePhotosFrom(BUCKET, paths);
+const publicUrl = (path: string) => photoUrl(BUCKET, path);
 
 /**
  * Vitrinas del sitio público (Destacados y Novedades): qué producto va en cada una, con su foto

@@ -675,6 +675,7 @@ export type Database = {
           category_id: string | null
           base_unit: Database["public"]["Enums"]["base_unit"]
           price_multiplier: number | null
+          photo_path: string | null
           open_shelf_life_days: number | null
           label_text: string | null
           active: boolean
@@ -689,6 +690,7 @@ export type Database = {
           category_id?: string | null
           base_unit: Database["public"]["Enums"]["base_unit"]
           price_multiplier?: number | null
+          photo_path?: string | null
           open_shelf_life_days?: number | null
           label_text?: string | null
           active?: boolean
@@ -703,6 +705,7 @@ export type Database = {
           category_id?: string | null
           base_unit?: Database["public"]["Enums"]["base_unit"]
           price_multiplier?: number | null
+          photo_path?: string | null
           open_shelf_life_days?: number | null
           label_text?: string | null
           active?: boolean
@@ -1463,6 +1466,7 @@ export type Database = {
           sold_by_weight: boolean
           price: number
           availability: string
+          photo_path: string | null
         }[]
       }
       public_showcase: {
