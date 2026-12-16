@@ -86,3 +86,11 @@
 .fotos-cantidad__zona { display: grid; gap: var(--esp-xs); justify-items: center; text-align: center; padding: var(--esp-l) var(--esp-m); border: 2px dashed var(--color-linea); border-radius: var(--radio-control); cursor: pointer; }
 .fotos-cantidad__zona:focus-within, .fotos-cantidad__zona--activa { border-color: var(--color-acento); background: var(--boton-secundario-fondo); }
 .fotos-cantidad__resumen { margin: 0; padding-left: 1.2em; display: grid; gap: var(--esp-xs); }
+
+/* Pedidos de clientes: el botón del paso siguiente y «Más acciones» en una sola línea. */
+.pedidos__acciones { flex-wrap: nowrap; justify-content: flex-end; }
+.pedidos__pide { gap: 2px; }
+/* En el celular, la tarjeta del pedido arriba y las acciones debajo, a lo ancho. */
+.lista > li.pedidos__item { flex-direction: column; align-items: stretch; }
+.pedidos__item .estado { align-self: flex-start; }
+.pedidos__item .pedidos__acciones { justify-content: space-between; }

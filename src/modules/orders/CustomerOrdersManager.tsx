@@ -57,7 +57,7 @@ export function CustomerOrdersManager() {
       ? [{ label: "Cancelar pedido", icon: "cancel", onSelect: () => void changeStatus(order, "cancelado") }]
       : [{ label: "Volver a pendiente", icon: "refresh", onSelect: () => void changeStatus(order, "pendiente") }];
     return (
-      <div className="fila fila--s">
+      <div className="fila fila--s pedidos__acciones">
         {next && (
           <Button variant="secundario" size="compacto" icon="check" loading={busyId === order.id}
             aria-label={`${nextStatusAction(order.status)}: ${order.customer_name}`}
@@ -77,7 +77,7 @@ export function CustomerOrdersManager() {
       {error && <Message tone="error">{error}</Message>}
       {saved && <Message tone="exito">{saved}</Message>}
 
-      <div className="fila fila--m">
+      <div className={compact ? "pila pila--s" : "fila fila--m"}>
         <SubTabs label="Qué pedidos mostrar" value={filter} onChange={setFilter}
           tabs={[{ value: "abiertos", label: `Por resolver (${openCount})` }, { value: "todos", label: "Todos" }]} />
         <TextField className="crece" type="search" label="Buscar pedido" hideLabel icon="search"
@@ -93,7 +93,7 @@ export function CustomerOrdersManager() {
       ) : compact ? (
         <ul className="lista" aria-label="Pedidos de clientes">
           {visible.map((order) => (
-            <li key={order.id}>
+            <li key={order.id} className="pedidos__item">
               <div className="lista__principal">
                 <span className="lista__titulo">{order.customer_name} · {order.requested}</span>
                 <span className="lista__meta">
@@ -111,7 +111,7 @@ export function CustomerOrdersManager() {
             <table className="tabla tabla--compacta">
               <thead>
                 <tr>
-                  <th>Fecha</th><th>Cliente</th><th>Teléfono</th><th>Pide</th><th>Nota</th><th>Estado</th>
+                  <th>Fecha</th><th>Cliente</th><th>Teléfono</th><th>Pide</th><th>Estado</th>
                   <th className="acciones"><span className="sr">Acciones</span></th>
                 </tr>
               </thead>
@@ -121,8 +121,12 @@ export function CustomerOrdersManager() {
                     <td className="cifra">{formatDay(order.created_at)}</td>
                     <td className="fuerte">{order.customer_name}</td>
                     <td className={order.phone ? "cifra" : "apagada"}>{order.phone || "—"}</td>
-                    <td>{order.requested}</td>
-                    <td className={order.note ? undefined : "apagada"}>{order.note || "—"}</td>
+                    <td>
+                      <div className="pila pedidos__pide">
+                        <span>{order.requested}</span>
+                        {order.note && <span className="meta">{order.note}</span>}
+                      </div>
+                    </td>
                     <td><Badge tone={STATUS_TONE[order.status]}>{STATUS_LABEL[order.status]}</Badge></td>
                     <td className="acciones">{actions(order)}</td>
                   </tr>
