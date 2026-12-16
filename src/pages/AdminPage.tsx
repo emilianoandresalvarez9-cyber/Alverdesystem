@@ -22,6 +22,7 @@ import {
 import { ShowcaseManager } from "../modules/admin/ShowcaseManager";
 import "../styles/admin.css";
 import { InvoicingManager } from "../modules/invoicing/InvoicingManager";
+import { CustomerOrdersManager } from "../modules/orders/CustomerOrdersManager";
 
 type ViewTransitionDocument = Document & { startViewTransition?: (update: () => void) => unknown };
 
@@ -84,6 +85,7 @@ function AdminSectionView({ section }: { section: AdminSectionId }): ReactNode {
   switch (section) {
     case "reportes": return <ReportsDashboard />;
     case "margenes": return <MarginDashboard />;
+    case "pedidos": return <CustomerOrdersManager />;
     case "lotes": return (
       <>
         <StockWarningsReview />
