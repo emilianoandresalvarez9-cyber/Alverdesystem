@@ -294,6 +294,42 @@ export type Database = {
           { foreignKeyName: "credit_movements_user_id_fkey"; columns: ["user_id"]; isOneToOne: false; referencedRelation: "profiles"; referencedColumns: ["id"] }
         ]
       }
+      customer_orders: {
+        Row: {
+          id: string
+          customer_name: string
+          phone: string | null
+          requested: string
+          note: string | null
+          status: string
+          created_by: string | null
+          created_at: string
+          updated_at: string
+        }
+        Insert: {
+          id?: string
+          customer_name: string
+          phone?: string | null
+          requested: string
+          note?: string | null
+          status?: string
+          created_by?: string | null
+          created_at?: string
+          updated_at?: string
+        }
+        Update: {
+          id?: string
+          customer_name?: string
+          phone?: string | null
+          requested?: string
+          note?: string | null
+          status?: string
+          created_by?: string | null
+          created_at?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       customers: {
         Row: {
           id: string
@@ -675,12 +711,12 @@ export type Database = {
           category_id: string | null
           base_unit: Database["public"]["Enums"]["base_unit"]
           price_multiplier: number | null
-          photo_path: string | null
           open_shelf_life_days: number | null
           label_text: string | null
           active: boolean
           created_at: string
           updated_at: string
+          photo_path: string | null
         }
         Insert: {
           id?: string
@@ -690,12 +726,12 @@ export type Database = {
           category_id?: string | null
           base_unit: Database["public"]["Enums"]["base_unit"]
           price_multiplier?: number | null
-          photo_path?: string | null
           open_shelf_life_days?: number | null
           label_text?: string | null
           active?: boolean
           created_at?: string
           updated_at?: string
+          photo_path?: string | null
         }
         Update: {
           id?: string
@@ -705,12 +741,12 @@ export type Database = {
           category_id?: string | null
           base_unit?: Database["public"]["Enums"]["base_unit"]
           price_multiplier?: number | null
-          photo_path?: string | null
           open_shelf_life_days?: number | null
           label_text?: string | null
           active?: boolean
           created_at?: string
           updated_at?: string
+          photo_path?: string | null
         }
         Relationships: [
           { foreignKeyName: "products_brand_id_fkey"; columns: ["brand_id"]; isOneToOne: false; referencedRelation: "brands"; referencedColumns: ["id"] },
@@ -1466,7 +1502,7 @@ export type Database = {
           sold_by_weight: boolean
           price: number
           availability: string
-          photo_path: string | null
+          photo_path: string
         }[]
       }
       public_showcase: {
