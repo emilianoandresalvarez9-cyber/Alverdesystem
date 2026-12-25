@@ -717,6 +717,7 @@ export type Database = {
           created_at: string
           updated_at: string
           photo_path: string | null
+          description: string | null
         }
         Insert: {
           id?: string
@@ -732,6 +733,7 @@ export type Database = {
           created_at?: string
           updated_at?: string
           photo_path?: string | null
+          description?: string | null
         }
         Update: {
           id?: string
@@ -747,6 +749,7 @@ export type Database = {
           created_at?: string
           updated_at?: string
           photo_path?: string | null
+          description?: string | null
         }
         Relationships: [
           { foreignKeyName: "products_brand_id_fkey"; columns: ["brand_id"]; isOneToOne: false; referencedRelation: "brands"; referencedColumns: ["id"] },
@@ -1503,6 +1506,7 @@ export type Database = {
           price: number
           availability: string
           photo_path: string
+          description: string
         }[]
       }
       public_showcase: {

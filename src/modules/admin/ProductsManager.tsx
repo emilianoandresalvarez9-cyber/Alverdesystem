@@ -1,14 +1,14 @@
 import { useEffect, useState, useCallback } from "react";
 import { getSupabase } from "../../shared/supabase/client";
 import type { Enums } from "../../shared/supabase/database.types";
-import { Button, TextField, SelectField, Message, Modal } from "../../shared/ui";
+import { Button, TextField, TextAreaField, SelectField, Message, Modal } from "../../shared/ui";
 import { formatMoney } from "../pos/money";
 import { parseEditedPrice, priceEditStart, pricePerKiloFromGram } from "../catalog/scalePricing";
 import { formatQuantity } from "../stock/format";
 import { ProductPricing } from "./ProductPricing";
 import { ProductPhotoCard, ProductPhotosBulk } from "./ProductPhotos";
 import {
-  EMPTY_PRESENTATION_FORM, EMPTY_PRODUCT_FORM, MISSING_PRESENTATION_WARNING, baseQuantityHelp, createProductWithPresentation,
+  DESCRIPTION_MAX_LENGTH, EMPTY_PRESENTATION_FORM, EMPTY_PRODUCT_FORM, MISSING_PRESENTATION_WARNING, baseQuantityHelp, createProductWithPresentation,
   parsePresentationForm, parseProductForm, productFormFrom, productOptionLabel,
   type PresentationFormValues, type ProductFormValues, type ProductStore
 } from "./productForm";
@@ -252,6 +252,10 @@ export function ProductsManager() {
             value={form.multiplier} onChange={e => setField({ multiplier: e.target.value })}
             placeholder="Usa el del rubro" help="Vacío: usa el multiplicador del rubro y luego el general." />
         </div>
+        <TextAreaField label="Descripción (opcional)" rows={4} maxLength={DESCRIPTION_MAX_LENGTH}
+          value={form.description} onChange={e => setField({ description: e.target.value })}
+          placeholder="Para qué se usa, variedades, cómo se elabora…"
+          help="La ven los clientes en el sitio al entrar al producto. Vacía: no se muestra." />
         {!selectedProduct && (
           <>
             <h4 className="titulo-seccion">Primera presentación</h4>

@@ -12,6 +12,8 @@ export interface ProductFormValues {
   categoryId: string;
   baseUnit: Enums<"base_unit">;
   multiplier: string;
+  /** Opcional: usos y características. Se ve en el sitio público. */
+  description: string;
 }
 
 export interface PresentationFormValues {
@@ -21,10 +23,13 @@ export interface PresentationFormValues {
 }
 
 export const EMPTY_PRODUCT_FORM: ProductFormValues = {
-  name: "", barcode: "", brandId: "", categoryId: "", baseUnit: "unit", multiplier: ""
+  name: "", barcode: "", brandId: "", categoryId: "", baseUnit: "unit", multiplier: "", description: ""
 };
 
 export const EMPTY_PRESENTATION_FORM: PresentationFormValues = { name: "", baseQuantity: "", salePrice: "" };
+
+/** Igual que el tope de la base (products_description_valida). */
+export const DESCRIPTION_MAX_LENGTH = 2000;
 
 type Parsed<T> = { ok: true; value: T } | { ok: false; error: string };
 
@@ -35,7 +40,8 @@ export function productFormFrom(product: Product): ProductFormValues {
     brandId: product.brand_id ?? "",
     categoryId: product.category_id ?? "",
     baseUnit: product.base_unit ?? "unit",
-    multiplier: product.price_multiplier == null ? "" : String(product.price_multiplier)
+    multiplier: product.price_multiplier == null ? "" : String(product.price_multiplier),
+    description: product.description ?? ""
   };
 }
 
@@ -47,6 +53,10 @@ export function parseProductForm(values: ProductFormValues): Parsed<Omit<Product
   if (multiplier !== null && (!Number.isFinite(multiplier) || multiplier <= 0)) {
     return { ok: false, error: "El multiplicador propio debe ser mayor que cero o quedar vacío para heredar." };
   }
+  const description = values.description.trim();
+  if (description.length > DESCRIPTION_MAX_LENGTH) {
+    return { ok: false, error: `La descripción puede tener hasta ${DESCRIPTION_MAX_LENGTH} caracteres.` };
+  }
   return {
     ok: true,
     value: {
@@ -55,7 +65,8 @@ export function parseProductForm(values: ProductFormValues): Parsed<Omit<Product
       brand_id: values.brandId || null,
       category_id: values.categoryId || null,
       base_unit: values.baseUnit,
-      price_multiplier: multiplier
+      price_multiplier: multiplier,
+      description: description || null
     }
   };
 }

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { Product } from "../../shared/types";
 import {
-  EMPTY_PRESENTATION_FORM, EMPTY_PRODUCT_FORM, baseQuantityHelp, createProductWithPresentation, parsePresentationForm, parseProductForm,
+  DESCRIPTION_MAX_LENGTH, EMPTY_PRESENTATION_FORM, EMPTY_PRODUCT_FORM, baseQuantityHelp, createProductWithPresentation, parsePresentationForm, parseProductForm,
   productOptionLabel, type ProductStore
 } from "./productForm";
 
@@ -86,7 +86,8 @@ describe("Ficha del producto", () => {
   it("guardar cambios no manda `active`: editar un producto archivado no lo reactiva", () => {
     const parsed = parseProductForm(arveja);
     expect(parsed.ok && parsed.value).toEqual({
-      name: "Arveja", manufacturer_barcode: "7798138552838", brand_id: null, category_id: null, base_unit: "unit", price_multiplier: null
+      name: "Arveja", manufacturer_barcode: "7798138552838", brand_id: null, category_id: null, base_unit: "unit", price_multiplier: null,
+      description: null
     });
     expect(parsed.ok && "active" in parsed.value).toBe(false);
   });
@@ -94,6 +95,12 @@ describe("Ficha del producto", () => {
   it("el multiplicador propio vacío hereda y uno no positivo se rechaza", () => {
     expect(parseProductForm({ ...arveja, multiplier: "1.8" })).toMatchObject({ ok: true, value: { price_multiplier: 1.8 } });
     expect(parseProductForm({ ...arveja, multiplier: "0" })).toMatchObject({ ok: false });
+  });
+
+  it("la descripción es opcional: en blanco va nula, y con texto se guarda sin espacios de más", () => {
+    expect(parseProductForm({ ...arveja, description: "  \n " })).toMatchObject({ ok: true, value: { description: null } });
+    expect(parseProductForm({ ...arveja, description: " Para guisos.\nSin sal. " })).toMatchObject({ ok: true, value: { description: "Para guisos.\nSin sal." } });
+    expect(parseProductForm({ ...arveja, description: "a".repeat(DESCRIPTION_MAX_LENGTH + 1) })).toMatchObject({ ok: false });
   });
 
   it("la presentación acepta precio 0 y rechaza cantidades negativas", () => {

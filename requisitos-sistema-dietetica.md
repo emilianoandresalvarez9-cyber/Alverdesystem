@@ -311,6 +311,7 @@ Esta es la traducción de los requerimientos funcionales a tablas concretas. El 
 | multiplicador_precio | opcional; si no está definido, se usa el general (×2, RF-25) |
 | vida_útil_post_apertura_dias | opcional, la carga la dueña (RF-17) |
 | rótulo | ingredientes y alérgenos, texto libre |
+| descripción | opcional, texto libre: usos y características; la carga Administración y se ve en el sitio público |
 | activo | en `false` significa archivado, nunca se borra (RF-56) |
 
 **Presentación** (una fila por cada forma de venta del mismo producto)
