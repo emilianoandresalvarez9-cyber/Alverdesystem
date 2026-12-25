@@ -87,10 +87,10 @@ afterEach(async () => {
   container.remove();
 });
 
-function field(label: string): HTMLInputElement | HTMLSelectElement {
+function field(label: string): HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement {
   const found = [...container.querySelectorAll("label")].find((l) => l.textContent?.trim() === label);
   if (!found) throw new Error(`No está el campo «${label}»`);
-  return container.querySelector(`#${CSS.escape(found.htmlFor)}`) as HTMLInputElement | HTMLSelectElement;
+  return container.querySelector(`#${CSS.escape(found.htmlFor)}`) as HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement;
 }
 
 async function type(label: string, value: string) {
@@ -156,6 +156,21 @@ describe("Administración de productos: alta", () => {
     await click("Guardar cambios");
     expect(memory.state.writes.slice(-1)).toEqual(["update products products-1"]);
     expect(memory.state.tables.products?.map((p) => p.name)).toEqual(["Arvejas en lata"]);
+  });
+});
+
+describe("Administración de productos: descripción", () => {
+  it("se carga en el alta, se ve al abrir la ficha y se puede cambiar o vaciar", async () => {
+    await type("Descripción (opcional)", "Para guisos y ensaladas.");
+    await createProduct("Arveja", "Lata 300 g");
+    expect(memory.state.tables.products).toMatchObject([{ name: "Arveja", description: "Para guisos y ensaladas." }]);
+    expect(field("Descripción (opcional)").value).toBe("");
+
+    await click("Abrir su ficha");
+    expect(field("Descripción (opcional)").value).toBe("Para guisos y ensaladas.");
+    await type("Descripción (opcional)", "");
+    await click("Guardar cambios");
+    expect(memory.state.tables.products).toMatchObject([{ name: "Arveja", description: null }]);
   });
 });
 

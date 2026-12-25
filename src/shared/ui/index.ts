@@ -9,6 +9,8 @@ export { GlassCard } from "./GlassCard";
 export type { GlassCardProps } from "./GlassCard";
 export { TextField } from "./TextField";
 export type { TextFieldProps } from "./TextField";
+export { TextAreaField } from "./TextAreaField";
+export type { TextAreaFieldProps } from "./TextAreaField";
 export { SelectField } from "./SelectField";
 export type { SelectFieldProps } from "./SelectField";
 export { Badge } from "./Badge";
